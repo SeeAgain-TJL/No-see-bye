@@ -1,0 +1,19 @@
+/* A narrow, mitred moulding. The three colour stops are lit from upper left;
+   neutral edges suit monochrome photos, warm wood suits warmer exposures. */
+.decoded-image[data-finish] { container-type: size; --rim-light:#eee4d2; --rim-face:#d6c7b1; --rim-shade:#ae9f89; --lift:0px; }
+.decoded-image[data-finish=maple] { --rim-light:#f4debc; --rim-face:#dbc29e; --rim-shade:#aa8c69; }
+.decoded-image[data-finish=pewter] { --rim-light:#dddcd6; --rim-face:#bbbcb7; --rim-shade:#949591; }
+.decoded-image[data-finish=walnut] { --rim-light:#a39482; --rim-face:#827467; --rim-shade:#63594f; }
+.decoded-image[data-finish]::after {
+  --rail:clamp(2px, 1.65cqmin, 8px);
+  content:''; position:absolute; pointer-events:none; inset:0 0 var(--lift); border:var(--rail) solid;
+  border-color:var(--rim-light) var(--rim-face) var(--rim-shade) var(--rim-face);
+  box-shadow:inset 0 0 0 1px #211b1738, inset 0 2px 3px -1px #110e0d60;
+}
+/* The rail steps back at a real edge contour, never adding a fabricated foreground. */
+.decoded-image[data-relief] { --lift:clamp(2px, 1.6cqmin, 7px); }
+.decoded-image[data-relief] > img { clip-path:polygon(0 0,100% 0,100% calc(100% - var(--lift)),var(--mr) calc(100% - var(--lift)),var(--or) 100%,var(--ol) 100%,var(--ml) calc(100% - var(--lift)),0 calc(100% - var(--lift))); }
+.decoded-image[data-relief]::after { clip-path:polygon(0 0,100% 0,100% 100%,var(--mr) 100%,var(--ir) calc(100% - var(--rail) - 3px),var(--il) calc(100% - var(--rail) - 3px),var(--ml) 100%,0 100%); }
+.contact-print:has([data-finish]) { border-radius:2px; }
+.projection-home .gallery-photo:has([data-finish]):not(:focus-visible) { outline:none; box-shadow:0 6px 14px -6px #090c10b8; }
+.projection-home .gallery-photo:has([data-finish])::after { content:none; }

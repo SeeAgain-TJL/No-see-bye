@@ -210,7 +210,7 @@ export function MemoryDetail({
               </button>
             </div>
           )}
-          {showEngagement && <PublicEntryActions id={id} value={memory.engagement} onChange={updateEngagement} inDetail />}
+          {showEngagement && <PublicEntryActions id={id} value={memory.engagement} onChange={updateEngagement} />}
         </div>
       </article>
       {showEngagement && <PublicCommentsPanel key={requestKey} id={id} onChange={updateEngagement} />}

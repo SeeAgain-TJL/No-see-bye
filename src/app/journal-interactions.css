@@ -50,7 +50,6 @@
 
 .public-print-wrapper { display: flex; flex-direction: column; }
 .public-entry-actions { position: relative; z-index: 2; display: flex; justify-content: flex-end; gap: 3px; margin-inline-start: auto; min-width: 0; }
-.public-print-wrapper > .public-entry-actions { justify-content: space-between; margin: 3px 0 0; padding-inline: 2px; }
 .public-entry-actions :is(button, a) {
   display: inline-flex;
   align-items: center;
@@ -86,3 +85,22 @@
 .public-comments li > div { display: flex; flex-wrap: wrap; gap: 5px 12px; align-items: baseline; }
 .public-comments time { font-size: 12px; color: var(--ink-muted); }
 .public-comments li p { margin: 7px 0 0; white-space: pre-wrap; }
+
+/* Independent targets: matte/caption read the entry, foreground opens the viewer. */
+.print-detail-link, .print-open { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.print-detail-link { cursor: pointer; }
+.print-detail-link .projection-contact-caption { pointer-events: auto; }
+.print-open { padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: zoom-in; }
+:is(.print-detail-link, .print-open):focus-visible { outline: 2px solid white; outline-offset: -3px; }
+.print-like { position: absolute; z-index: 2; right: 0; bottom: 0; }
+.print-like :is(a, button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px;
+  padding: 4px 7px; color: white; isolation: isolate; background: transparent; border: 0;
+  font: 600 12px/1 var(--font-body, sans-serif); font-variant-numeric: tabular-nums; touch-action: manipulation;
+}
+.print-like :is(a, button)::before { content: ''; position: absolute; z-index: -1; inset: 8px 3px; border-radius: 99px; background: #14171bcf; }
+.print-like [aria-pressed=true] svg { fill: #ff94a3; color: #ff94a3; }
+.print-like :is(a, button):focus-visible { outline: 2px solid white; outline-offset: -3px; }
+.memory-card-bottom > .print-like { position: relative; margin-left: auto; }
+.cover-photo-viewer .immersive-film { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.cover-photo-viewer .immersive-film video { width: 100%; height: 100%; object-fit: contain; object-position: center; }

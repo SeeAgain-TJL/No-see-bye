@@ -349,22 +349,21 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
                 </Link>
               )}
             </div>
-          ) : view === "gallery" ? <PhotoWall memories={data.items} publicScope={publicScope} /> : (
+          ) : view === "gallery" ? <PhotoWall memories={data.items} publicScope={publicScope} onEngagement={updateEngagement} /> : (
             <div key={key + ':' + view} className={`memory-feed ${view}`}>
               {data.items.map((m, i) => {
                 const href = memoryHref(m.id, publicScope);
                 const manage = !publicScope && m.userId === user?.id;
-                const interactions = publicScope && <PublicEntryActions id={m.id} value={m.engagement} onChange={value => updateEngagement(m.id, value)} />;
+                const likeBadge = publicScope && <PublicEntryActions badge id={m.id} value={m.engagement} onChange={value => updateEngagement(m.id, value)} />;
                 const menu = (includeTags = false) => <EntryMenu memory={m} busy={!!pending} onPin={() => action(m, "pin")} onRemove={() => setRemoving(m)}
                   tags={includeTags && m.tags.length > 0 && m.tags.map(tag => <button type="button" key={tag} onClick={() => filter("q", tag)}># {tag}</button>)} />;
                 const actions = manage && (trash ? <TrashEntryActions busy={!!pending} onRestore={() => action(m, "restore")} onRemove={() => setRemoving(m)} /> : menu());
                 const firstAsset = m.assets[0];
                 if (view === 'grid' && scope !== 'trash' && firstAsset?.mime.startsWith('image/')) {
                   return <div key={m.id} id={'journal-entry-' + m.id} className={`memory-wrapper discovery-print-wrapper${publicScope ? ' public-print-wrapper' : ''}`} tabIndex={-1}>
-                    <CollectionCard photo={{ memory: m, asset: firstAsset }} index={i} journal={scope} onOpen={() => setViewing(m)}
+                    <CollectionCard photo={{ memory: m, asset: firstAsset }} index={i} journal={scope} publicScope={publicScope} badge={likeBadge} onOpen={() => setViewing(m)}
                       actions={manage && menu(true)}
                     />
-                    {interactions}
                   </div>;
                 }
                 const month = dateText(m.happenedAt, {
@@ -426,7 +425,7 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
                       </div>
                       <div className="memory-card-preview">
                         {view === 'grid' && m.assets.length > 0 && <span className="memory-card-imprint" aria-hidden="true"><ThemeMotif /></span>}
-                        <MediaGrid assets={m.assets} compact echo={view === 'grid'} mat={!trash && view === 'timeline'} />
+                        <MediaGrid assets={m.assets} compact echo={trash && view === 'grid'} entry={!trash ? { href, label: '阅读日常：' + (m.title || dateText(m.happenedAt)), badge: likeBadge } : undefined} />
                         <div className="memory-card-copy">
                           {m.title && <Link className='memory-title' href={href}><h2>{m.title}</h2></Link>}
                           {m.content && (
@@ -460,7 +459,7 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
                             moodLabel(m.mood) || ""
                           )}
                         </span>
-                        {publicScope ? interactions : manage ? actions : view !== 'grid' ? (
+                        {publicScope ? (!firstAsset && likeBadge) : manage ? actions : view !== 'grid' ? (
                           <Link
                             href={`/memories/${m.id}`}
                             className="text-link small"

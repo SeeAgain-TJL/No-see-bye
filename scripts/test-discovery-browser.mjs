@@ -20,10 +20,10 @@ try {
       assert.equal(await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), columns);
       const box = await card.boundingBox();
       assert(Math.abs(box.width / box.height - 0.8) < .01);
-      assert.equal(await photo.locator('svg, .gallery-zoom, .projection-contact-expand').count(), 0, 'Opening a print must not need an icon');
+      assert.equal(await photo.locator('.print-open svg, .gallery-zoom, .projection-contact-expand').count(), 0, 'Opening a print must not need an icon');
       const [src, blur, fit] = await card.evaluate(el => [el.querySelector('.contact-print img').currentSrc === el.querySelector('.contact-backdrop img').currentSrc, getComputedStyle(el.querySelector('.contact-backdrop img')).filter, getComputedStyle(el.querySelector('.contact-print img')).objectFit]);
       assert(src); assert.match(blur, /blur\(/); assert.equal(fit, 'contain');
-      await photo.dblclick();
+      await photo.locator('.print-open').dblclick();
       const viewer = page.locator('dialog.immersive-viewer[open]');
       await viewer.waitFor();
       assert.equal(await viewer.locator('.immersive-dismiss').count(), 0, 'Photo previews close on tap');

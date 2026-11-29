@@ -5,7 +5,7 @@ import type { ThemeName } from "@/lib/themes";
 
 type Connection = EventTarget & { saveData?: boolean; downlink?: number; effectiveType?: string };
 
-export function LivingPhoto({ theme, paused = false }: { theme: ThemeName; paused?: boolean }) {
+export function LivingPhoto({ theme, paused = false, immersive = false }: { theme: ThemeName; paused?: boolean; immersive?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const video = ref.current;
@@ -31,9 +31,9 @@ export function LivingPhoto({ theme, paused = false }: { theme: ThemeName; pause
         return;
       }
       // Measure the covered frame, including a wide source cropped into a tall cover.
-      const pixels = Math.max(video.clientWidth, video.clientHeight * 16 / 9) * devicePixelRatio;
+      const pixels = (immersive ? Math.min : Math.max)(video.clientWidth, video.clientHeight * 16 / 9) * devicePixelRatio;
       const limitedBandwidth = connection?.effectiveType === "3g" || (connection?.downlink ?? Infinity) <= 3.5;
-      const suffix = compact.matches || limitedBandwidth ? "-small" : pixels > 1920 ? "-uhd" : "";
+      const suffix = (!immersive && compact.matches) || limitedBandwidth ? "-small" : pixels > 1920 ? "-uhd" : "";
       const src = `/visuals/films/${theme}${suffix}.mp4`;
       if (video.getAttribute("src") !== src) {
         generation++;
@@ -70,7 +70,7 @@ export function LivingPhoto({ theme, paused = false }: { theme: ThemeName; pause
       video.pause();
       hide();
     };
-  }, [theme, paused]);
+  }, [theme, paused, immersive]);
   return <video key={theme} ref={ref} className="living-photo-render" aria-hidden="true"
     muted playsInline loop disablePictureInPicture preload="none" />;
 }

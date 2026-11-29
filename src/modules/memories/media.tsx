@@ -1,6 +1,10 @@
 'use client';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MediaAsset } from './types';
+import Link from 'next/link';
+import type { ThemeName } from '@/lib/themes';
+import { LivingPhoto } from './living-photo';
+import { PrintFace } from './print-face';
 import { Icon } from '@/components/icons';
 import { DecodedImage } from '@/components/decoded-image';
 
@@ -13,18 +17,26 @@ const addQuery = (url: string, query: string) => url + (url.includes('?') ? '&' 
 export const previewUrl = (asset: Pick<MediaAsset, 'thumbnailUrl' | 'url'>) => asset.thumbnailUrl || addQuery(asset.url, 'variant=preview');
 const displayUrl = (asset: ViewerAsset) => asset.fullUrl || addQuery(asset.url, 'variant=display');
 
-export function MediaThumbnail({ asset, onOpen, className = 'media-tile', label, count = 1, mat = false }: { asset: MediaAsset; onOpen: () => void; className?: string; label: string; count?: number; mat?: boolean }) {
+type MatteEntry = { href: string; label: string; badge?: ReactNode };
+export function MediaThumbnail({ asset, onOpen, className = 'media-tile', label, count = 1, entry }: { asset: MediaAsset; onOpen: () => void; className?: string; label: string; count?: number; entry?: MatteEntry }) {
   const [ratio, setRatio] = useState(asset.width && asset.height ? asset.width / asset.height : 1.5);
   const isVideo = asset.mime.startsWith('video/');
-  return <button type='button' className={className + ' framed-preview' + (mat ? ' journal-mounted-photo' : '')} style={{ '--media-ratio': ratio } as CSSProperties} data-orientation={ratio < .9 ? 'portrait' : 'landscape'} onClick={onOpen} aria-label={label}>
-    {mat && (!isVideo || asset.thumbnailUrl) && <span className='journal-photo-matte' aria-hidden='true'><DecodedImage src={previewUrl(asset)} alt='' loading='lazy' /></span>}
-    {!isVideo || asset.thumbnailUrl ? <DecodedImage src={isVideo ? asset.thumbnailUrl! : previewUrl(asset)} alt={isVideo ? '视频封面' : '日常照片'} loading='lazy' width={asset.width || undefined} height={asset.height || undefined} onDimensions={({ width, height }) => { if (width > 0 && height > 0) { setRatio(width / height); } }} /> : <div className='video-placeholder'><Icon name='video' size={32} /></div>}
+  const hasImage = !isVideo || !!asset.thumbnailUrl;
+  const style = { '--media-ratio': ratio } as CSSProperties;
+  const face = <>
+    {hasImage ? <DecodedImage framed={!isVideo} src={previewUrl(asset)} alt={isVideo ? '视频封面' : '日常照片'} loading='lazy' width={asset.width || undefined} height={asset.height || undefined} onDimensions={({ width, height }) => { if (width > 0 && height > 0) setRatio(width / height); }} /> : <span className='video-placeholder'><Icon name='video' size={32} /></span>}
     {isVideo && <span className='play-icon'><Icon name='play' size={23} /></span>}
     {count > 1 && <span className='cover-count'><Icon name='image' size={13} />{count}</span>}
-  </button>;
+  </>;
+  return entry ? <div className={className + ' framed-preview journal-mounted-photo'} style={style}>
+    <Link prefetch={false} href={entry.href} aria-label={entry.label} className="print-detail-link">
+      {hasImage && <span className="journal-photo-matte" aria-hidden="true"><DecodedImage src={previewUrl(asset)} alt="" loading="lazy" /></span>}
+    </Link>
+    <PrintFace className="journal-photo-face" label={label} onOpen={onOpen} badge={entry.badge}>{face}</PrintFace>
+  </div> : <button type='button' className={className + ' framed-preview'} style={style} data-orientation={ratio < .9 ? 'portrait' : 'landscape'} onClick={onOpen} aria-haspopup="dialog" aria-label={label}>{face}</button>;
 }
 
-export function MediaGrid({ assets, compact = false, echo = false, mat = false }: { assets: MediaAsset[]; compact?: boolean; echo?: boolean; mat?: boolean }) {
+export function MediaGrid({ assets, compact = false, echo = false, entry }: { assets: MediaAsset[]; compact?: boolean; echo?: boolean; entry?: MatteEntry }) {
   const [selected, setSelected] = useState<number | null>(null);
   if (!assets.length) return null;
   const shown = compact ? assets.slice(0, 1) : assets;
@@ -32,7 +44,7 @@ export function MediaGrid({ assets, compact = false, echo = false, mat = false }
     <div className={'media-grid ' + (shown.length === 1 ? 'single ' : '') + (compact ? 'compact archive-cover' : '')}>
       {shown.map((asset, index) => <div className='media-print' key={asset.id}>
         {echo && (asset.mime.startsWith('image/') || asset.thumbnailUrl) && <span className='memory-card-echo' aria-hidden='true'><DecodedImage src={previewUrl(asset)} alt='' loading='lazy' /></span>}
-        <MediaThumbnail asset={asset} mat={mat} onOpen={() => setSelected(index)} count={compact ? assets.length : 1} label={'查看第 ' + (index + 1) + ' 个' + (asset.mime.startsWith('video/') ? '视频' : '照片') + (compact && assets.length > 1 ? '，共 ' + assets.length + ' 项影像' : '')} /></div>)}
+        <MediaThumbnail asset={asset} entry={entry} onOpen={() => setSelected(index)} count={compact ? assets.length : 1} label={'查看第 ' + (index + 1) + ' 个' + (asset.mime.startsWith('video/') ? '视频' : '照片') + (compact && assets.length > 1 ? '，共 ' + assets.length + ' 项影像' : '')} /></div>)}
     </div>
     {selected !== null && <MediaViewer assets={assets} initial={selected} close={() => setSelected(null)} />}
   </>;
@@ -41,7 +53,7 @@ export function MediaGrid({ assets, compact = false, echo = false, mat = false }
 type Transform = { scale: number; x: number; y: number };
 type Point = { x: number; y: number };
 const resting = { scale: 1, x: 0, y: 0 };
-export function MediaViewer({ assets, initial, close, zoomControls = false }: { assets: ViewerAsset[]; initial: number; close: () => void; zoomControls?: boolean }) {
+export function MediaViewer({ assets, initial, close, coverTheme }: { assets: ViewerAsset[]; initial: number; close: () => void; coverTheme?: ThemeName }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, Point>());
@@ -104,17 +116,12 @@ export function MediaViewer({ assets, initial, close, zoomControls = false }: { 
     return { distance: Math.hypot(b.x - a.x, b.y - a.y), center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
   }
   const source = displayUrl(asset);
-  return <dialog ref={dialog} className={'immersive-viewer' + (zoomControls ? ' cover-photo-viewer' : '')} aria-label={zoomControls ? '封面照片，单击关闭，支持滚轮或双指缩放' : '媒体预览，点按关闭，左右切换，也可按 Esc 关闭'} onClose={close} onKeyDown={e => {
+  return <dialog ref={dialog} className={'immersive-viewer' + (coverTheme ? ' cover-photo-viewer' : '')} aria-label={coverTheme ? '封面照片，单击关闭，支持滚轮或双指缩放' : '媒体预览，点按关闭，左右切换，也可按 Esc 关闭'} onClose={close} onKeyDown={e => {
     if ((e.target as HTMLElement).tagName === 'VIDEO') return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); choose(index + (e.key === 'ArrowLeft' ? -1 : 1)); }
     if (!isVideo && ['+', '=', '-', '0'].includes(e.key)) { e.preventDefault(); update(e.key === '0' ? resting : { ...transformRef.current, scale: transformRef.current.scale * (e.key === '-' ? .8 : 1.25) }); }
   }}>
     {isVideo && <button type='button' className='immersive-dismiss for-video' aria-label='关闭预览' onClick={() => dialog.current?.close()}><Icon name='close' size={22} /></button>}
-    {zoomControls && !isVideo && <div className='immersive-zoom-controls' role='group' aria-label='照片缩放'>
-      <button type='button' disabled={transform.scale <= 1} aria-label='缩小照片' onClick={() => update({ ...transformRef.current, scale: transformRef.current.scale / 1.25 })}>−</button>
-      <span aria-live='polite'>{Math.round(transform.scale * 100)}%</span>
-      <button type='button' disabled={transform.scale >= 5} aria-label='放大照片' onClick={() => update({ ...transformRef.current, scale: transformRef.current.scale * 1.25 })}>+</button>
-    </div>}
     <div ref={stage} role={isVideo ? undefined : 'group'} tabIndex={isVideo ? undefined : 0} aria-label={isVideo ? undefined : '点按或按回车关闭照片'} onKeyDown={e => {
       if (e.target === e.currentTarget && ['Enter', ' '].includes(e.key)) { e.preventDefault(); dialog.current?.close(); }
     }} className={'immersive-stage' + (transform.scale > 1 ? ' is-zoomed' : '') + (isVideo ? ' is-video' : '')} data-preview-ready={previewReady} style={{ touchAction: isVideo ? 'auto' : 'none' }}
@@ -159,11 +166,12 @@ export function MediaViewer({ assets, initial, close, zoomControls = false }: { 
       {!isVideo && !ready && <DecodedImage key={asset.id + ':preview'} className='immersive-preview' src={previewUrl(asset)} alt='' aria-hidden='true' fetchPriority='high' style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }} onReady={() => setPreviewReady(true)} />}
       {isVideo ? <video key={asset.id + ':' + attempt} src={asset.url} poster={asset.thumbnailUrl || undefined} controls autoPlay playsInline preload='auto' onWaiting={() => setBuffering(true)} onPlaying={() => setBuffering(false)} onCanPlay={() => setBuffering(false)} onError={() => { setFailed(true); setBuffering(false); }} />
         : <DecodedImage key={asset.id + ':' + attempt} className='immersive-image' src={attempt ? addQuery(source, 'retry=' + attempt) : source} alt={asset.alt || '日常照片'} fetchPriority='high' style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }} onReady={() => { setReady(true); setFailed(false); }} onFailure={() => setFailed(true)} />}
+      {coverTheme && <div className="immersive-film" aria-hidden="true" style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }}><LivingPhoto theme={coverTheme} immersive /></div>}
       {failed ? <div className='immersive-status' role='alert'><span>{isVideo ? '暂时无法播放' : previewReady ? '清晰画面暂未加载，正在显示预览' : '图片加载失败'}</span><button type='button' onClick={() => { setAttempt(v => v + 1); setFailed(false); setReady(false); }}>重试</button></div> : ((!isVideo && !ready && !previewReady) || buffering) ? <span className='immersive-loader' role='status' aria-label='加载中' /> : !isVideo && !ready && previewReady ? <span className='immersive-refining' role='status'>正在加载清晰画面…</span> : null}
     </div>
     {assets.length > 1 && <nav className='viewer-pagination' aria-label='影像翻页'>
       <button type='button' onClick={() => choose(index - 1)}>上一张</button><span aria-live='polite'>{index + 1} / {assets.length}</span><button type='button' onClick={() => choose(index + 1)}>下一张</button>
     </nav>}
-    {asset.credit && <a className='immersive-photo-credit' href={asset.credit.url} target='_blank' rel='noreferrer'>{asset.credit.name}<Icon name='arrow' size={14} /></a>}
+    {!coverTheme && asset.credit && <a className='immersive-photo-credit' href={asset.credit.url} target='_blank' rel='noreferrer'>{asset.credit.name}<Icon name='arrow' size={14} /></a>}
   </dialog>;
 }

@@ -290,7 +290,6 @@
 .security-eyebrow { display: flex; align-items: center; gap: 8px; font-size: 9px; letter-spacing: .16em; color: var(--accent); }
 .password-security h2 { margin: 13px 0 10px; font-weight: 500; }
 .security-description { font-size: 12px; line-height: 1.8; color: var(--ink-muted); margin: 0 0 20px; }
-.security-password-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .password-security input, .password-security select { min-width: 0; width: 100%; }
 .password-security select { border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: inherit; color: var(--ink); background: var(--surface-dim); }
 .password-security label small { font-size: 11px; font-weight: 400; line-height: 1.7; color: var(--ink-muted); }
@@ -302,7 +301,6 @@
 .security-code-status { font-size: 11px; color: var(--accent); line-height: 1.8; }
 
 @media (max-width: 600px) {
-  .security-password-pair { grid-template-columns: 1fr; gap: 0; }
   .security-verification { gap: 8px; }
   .security-verification > button { padding: 11px 12px; }
 }
