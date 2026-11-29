@@ -17,9 +17,9 @@
 .projection-contact-card .entry-options-trigger { color: #fff9ed; }
 .projection-contact-card .entry-options-trigger:hover { background: #fff3; }
 .memory-card-bottom:has(> .entry-options) { min-height: 50px; }
-:root[data-theme] .journal-experience .memory-feed.grid .memory-card:has(.entry-options, .public-entry-actions) { grid-template-rows: 46px minmax(0, 1fr) auto; }
+:root[data-theme] .journal-experience .memory-feed.grid .memory-card:has(.entry-options, > .card-like) { grid-template-rows: 46px minmax(0, 1fr) auto; }
 @media (max-width: 760px) {
-  :root[data-theme] .journal-experience .memory-feed.grid .memory-card:has(.entry-options, .public-entry-actions) { grid-template-rows: 46px auto auto; }
+  :root[data-theme] .journal-experience .memory-feed.grid .memory-card:has(.entry-options, > .card-like) { grid-template-rows: 46px auto auto; }
 }
 .entry-options-dialog {
   position: fixed;
@@ -92,15 +92,16 @@
 .print-detail-link .projection-contact-caption { pointer-events: auto; }
 .print-open { padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: zoom-in; }
 :is(.print-detail-link, .print-open):focus-visible { outline: 2px solid white; outline-offset: -3px; }
-.print-like { position: absolute; z-index: 2; right: 0; bottom: 0; }
-.print-like :is(a, button) {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px;
-  padding: 4px 7px; color: white; isolation: isolate; background: transparent; border: 0;
-  font: 600 12px/1 var(--font-body, sans-serif); font-variant-numeric: tabular-nums; touch-action: manipulation;
-}
-.print-like :is(a, button)::before { content: ''; position: absolute; z-index: -1; inset: 8px 3px; border-radius: 99px; background: #14171bcf; }
-.print-like [aria-pressed=true] svg { fill: #ff94a3; color: #ff94a3; }
-.print-like :is(a, button):focus-visible { outline: 2px solid white; outline-offset: -3px; }
-.memory-card-bottom > .print-like { position: relative; margin-left: auto; }
+/* Same action corner for landscape, portrait and text-only entries. */
+.wall-item:has(> .card-like), .memory-card:has(> .card-like) { position: relative; }
+.card-like { position: absolute; z-index: 3; right: 4px; bottom: 4px; color: var(--ink); }
+.card-like :is(a,button) { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; color: inherit; background: transparent; touch-action: manipulation; }
+.projection-contact-card > .card-like { color: #fffaf1; filter: drop-shadow(0 1px 2px #15110c88); }
+.card-like [aria-pressed=true] svg { fill: currentColor; }
+.projection-contact-card > .card-like [aria-pressed=true] { color: #ffb4bd; }
+.card-like :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
+.projection-contact-card:has(> .card-like) .projection-contact-caption { padding-right: 52px; }
+.journal-wall-grid .wall-item:has(> .card-like) .wall-caption { min-height: 52px; padding-right: 52px; }
+:root[data-theme] .journal-experience .memory-card:has(> .card-like) .memory-card-bottom { min-height: 52px; padding-right: 48px; }
 .cover-photo-viewer .immersive-film { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
 .cover-photo-viewer .immersive-film video { width: 100%; height: 100%; object-fit: contain; object-position: center; }
