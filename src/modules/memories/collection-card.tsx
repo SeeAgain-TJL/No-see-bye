@@ -10,8 +10,8 @@ import { previewUrl } from "./media";
 import { memoryHref } from "./public-entry";
 
 /** One print mount for the home and journal galleries. Only the matte is blurred. */
-export function CollectionCard({ photo, index, onOpen, journal, publicScope = false, actions, badge, priority = false, onSettled }: {
-  photo: GalleryPhoto; index: number; onOpen: () => void; journal?: "public" | "mine"; publicScope?: boolean; actions?: ReactNode; badge?: ReactNode; priority?: boolean; onSettled?: () => void;
+export function CollectionCard({ photo, index, onOpen, journal, publicScope = false, actions, priority = false, onSettled }: {
+  photo: GalleryPhoto; index: number; onOpen: () => void; journal?: "public" | "mine"; publicScope?: boolean; actions?: ReactNode; priority?: boolean; onSettled?: () => void;
 }) {
   const { memory, asset } = photo;
   const image = previewUrl(asset);
@@ -25,8 +25,8 @@ export function CollectionCard({ photo, index, onOpen, journal, publicScope = fa
         <span className="contact-backdrop" aria-hidden="true"><DecodedImage src={image} alt="" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} /></span>
         <div className="projection-contact-caption">{caption}</div>
       </Link>
-      <PrintFace className="contact-print" badge={badge} label={`查看第 ${index + 1} 张照片，${memory.title || date}`} onOpen={onOpen}>
-        <DecodedImage framed src={image} alt={memory.title || "日常照片"} width={asset.width || undefined} height={asset.height || undefined} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} onReady={onSettled} onFailure={onSettled} onDimensions={known ? undefined : size => setMeasured(size.width / Math.max(1, size.height))} />
+      <PrintFace className="contact-print" label={`查看第 ${index + 1} 张照片，${memory.title || date}`} onOpen={onOpen}>
+        <DecodedImage src={image} alt={memory.title || "日常照片"} width={asset.width || undefined} height={asset.height || undefined} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} onReady={onSettled} onFailure={onSettled} onDimensions={known ? undefined : size => setMeasured(size.width / Math.max(1, size.height))} />
       </PrintFace>
     </div>
     {actions}

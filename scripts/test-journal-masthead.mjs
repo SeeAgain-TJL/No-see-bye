@@ -38,7 +38,7 @@ try {
           }
           return route.fulfill({ json: { items: [], nextCursor: null } });
         }
-        return route.fulfill({ json: item });
+        return route.fulfill({ json: {...item, engagement:{likes:7,liked:false,comments:0,saved:false}} });
       });
       await page.route('**/journal-fixture-*.jpg*',r=>r.fulfill({body:samples[Number(r.request().url().match(/fixture-(\d+)\.jpg/)[1])], contentType:'image/jpeg'}));
     }
@@ -82,11 +82,10 @@ try {
           await card.scrollIntoViewIfNeeded();
           const fg=card.locator(view==='grid'?'.contact-print img':'.journal-photo-face .print-open img'), bg=card.locator(view==='grid'?'.contact-backdrop img':'.journal-photo-matte img');
           await fg.evaluate(img=>img.decode()); await bg.evaluate(img=>img.decode());
-          const mounted=card.locator('.print-open [data-finish]'); await mounted.waitFor();
-          const rail=await mounted.evaluate(el=>{const style=getComputedStyle(el,'::after');return [parseFloat(style.borderTopWidth),style.pointerEvents]});
-          assert(rail[0]>=2 && rail[0]<=8 && rail[1]==='none');
-          assert.equal(await bg.evaluate(el=>el.parentElement.hasAttribute('data-finish')),false);
-          if(output && view==='grid' && scope==='public' && [390,1440].includes(width)) await card.screenshot({path:path.join(output,'framed-print-'+width+'.png')});
+          const album = page.locator(view==='grid'?'.projection-contact-card':view==='gallery'?'.journal-wall-grid .wall-item':'.memory-feed .memory-card').first();
+          assert.equal(await album.locator('[data-finish], [data-relief]').count(),0);
+          assert.deepEqual(await fg.evaluate(el=>[getComputedStyle(el).clipPath,getComputedStyle(el.parentElement,'::after').content]),['none','none']);
+          if(output && view==='grid' && scope==='public' && [390,1440].includes(width)) await album.screenshot({path:path.join(output,'unframed-card-'+width+'.png')});
           assert.equal(await fg.evaluate(e=>e.currentSrc),await bg.evaluate(e=>e.currentSrc));
           assert.equal(await fg.evaluate(e=>getComputedStyle(e).objectFit),'contain');
           assert.equal(await fg.evaluate(e=>getComputedStyle(e).filter),'none');
@@ -118,7 +117,7 @@ try {
               await confirm.waitFor({state:'hidden'});
             } else {
               assert.equal(await page.getByRole('button',{name:'更多日常操作'}).count(),0);
-              assert.equal(await card.locator('.print-like').count(),1);
+              assert.equal(await card.locator('.card-like').count(),0,'the like button does not belong to the photograph');
               assert.equal(await grid.getByRole('link',{name:/评论|收藏/}).count(),0);
               assert.equal(await grid.getByRole('button',{name:/评论|收藏/}).count(),0);
             }
@@ -129,13 +128,19 @@ try {
             if(view==='timeline' && !external) assert(box.width/box.height<1.3,'portrait must not sit in a horizontal strip');
           }
           if (!external && scope==='public') {
-            const badge=card.locator('.print-like button'), b=await badge.boundingBox(), p=await fg.boundingBox();
-            assert(b.width>=43.5 && b.height>=43.5 && Math.abs(b.x+b.width-p.x-p.width)<2 && Math.abs(b.y+b.height-p.y-p.height)<2, JSON.stringify({view,width,b,p}));
-            assert.equal(await badge.textContent(),'0');
-            if(width<760) await badge.tap(); else await badge.click();
-            await card.getByRole('button',{name:'取消点赞，1 个赞'}).waitFor();
-            assert.equal(await badge.getAttribute('aria-pressed'),'true');
-            assert.equal(await badge.textContent(),'1');
+            for(const entry of await page.locator(view==='grid'?'.projection-contact-card':view==='gallery'?'.journal-wall-grid .wall-item':'.memory-feed .memory-card').all()) {
+              const b=await entry.locator(':scope > .card-like button').boundingBox(), p=await entry.boundingBox();
+              const right=p.x+p.width-b.x-b.width, bottom=p.y+p.height-b.y-b.height;
+              assert(b.width>=43.5 && b.height>=43.5 && right>=3 && right<=6 && bottom>=3 && bottom<=6, JSON.stringify({view,width,b,p}));
+            }
+            const like=album.locator(':scope > .card-like button');
+            assert.equal(await like.getAttribute('aria-label'),'点赞'); assert.equal(await like.textContent(),'');
+            if(width<760) await like.tap(); else await like.click();
+            await album.getByRole('button',{name:'取消点赞',exact:true}).waitFor();
+            assert.equal(await like.getAttribute('aria-pressed'),'true'); assert.equal(await like.textContent(),'');
+            if(width<760) await like.tap(); else await like.click();
+            await album.getByRole('button',{name:'点赞',exact:true}).waitFor();
+            assert.equal(await like.getAttribute('aria-pressed'),'false');
             assert.equal(await viewer.count(),0);
           }
           if(width<760) await fg.tap(); else await fg.click(); await viewer.waitFor(); assert.equal(await viewer.locator('[data-finish]').count(),0); await viewer.locator('.immersive-stage').click(); await viewer.waitFor({state:'hidden'});
@@ -147,6 +152,7 @@ try {
               await page.waitForURL(new URL(path,baseURL).href);
               if(scope==='public') {
                 const actions=page.getByRole('group',{name:'公开日常互动'});
+                assert.equal(await actions.getByRole('button',{name:'点赞，7 个赞'}).textContent(),'7');
                 assert.equal(await actions.getByRole('link',{name:'评论',exact:true}).getAttribute('href'),'#comments');
                 await actions.getByRole('button',{name:'收藏',exact:true}).click();
                 await actions.getByRole('button',{name:'取消收藏'}).waitFor();
@@ -163,6 +169,12 @@ try {
           }
           if(output && view==='grid' && [320,390,1440,1920].includes(width)){
             await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+            if(scope==='public' && width===1440 && !external){
+              const row=page.locator('.memory-feed.grid'); await row.scrollIntoViewIfNeeded();
+              await page.waitForFunction(()=>document.querySelectorAll('.memory-feed.grid .contact-print [data-state=ready]').length===5);
+              await row.screenshot({path:path.join(output,'public-card-row.png'),animations:'disabled'});
+              await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+            }
             await page.screenshot({path:path.join(output,`${scope}-${width}.png`),fullPage:true});
           }
         }

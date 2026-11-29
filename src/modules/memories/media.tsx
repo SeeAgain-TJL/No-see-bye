@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MediaAsset } from './types';
 import Link from 'next/link';
 import type { ThemeName } from '@/lib/themes';
@@ -17,14 +17,14 @@ const addQuery = (url: string, query: string) => url + (url.includes('?') ? '&' 
 export const previewUrl = (asset: Pick<MediaAsset, 'thumbnailUrl' | 'url'>) => asset.thumbnailUrl || addQuery(asset.url, 'variant=preview');
 const displayUrl = (asset: ViewerAsset) => asset.fullUrl || addQuery(asset.url, 'variant=display');
 
-type MatteEntry = { href: string; label: string; badge?: ReactNode };
+type MatteEntry = { href: string; label: string };
 export function MediaThumbnail({ asset, onOpen, className = 'media-tile', label, count = 1, entry }: { asset: MediaAsset; onOpen: () => void; className?: string; label: string; count?: number; entry?: MatteEntry }) {
   const [ratio, setRatio] = useState(asset.width && asset.height ? asset.width / asset.height : 1.5);
   const isVideo = asset.mime.startsWith('video/');
   const hasImage = !isVideo || !!asset.thumbnailUrl;
   const style = { '--media-ratio': ratio } as CSSProperties;
   const face = <>
-    {hasImage ? <DecodedImage framed={!isVideo} src={previewUrl(asset)} alt={isVideo ? '视频封面' : '日常照片'} loading='lazy' width={asset.width || undefined} height={asset.height || undefined} onDimensions={({ width, height }) => { if (width > 0 && height > 0) setRatio(width / height); }} /> : <span className='video-placeholder'><Icon name='video' size={32} /></span>}
+    {hasImage ? <DecodedImage src={previewUrl(asset)} alt={isVideo ? '视频封面' : '日常照片'} loading='lazy' width={asset.width || undefined} height={asset.height || undefined} onDimensions={({ width, height }) => { if (width > 0 && height > 0) setRatio(width / height); }} /> : <span className='video-placeholder'><Icon name='video' size={32} /></span>}
     {isVideo && <span className='play-icon'><Icon name='play' size={23} /></span>}
     {count > 1 && <span className='cover-count'><Icon name='image' size={13} />{count}</span>}
   </>;
@@ -32,7 +32,7 @@ export function MediaThumbnail({ asset, onOpen, className = 'media-tile', label,
     <Link prefetch={false} href={entry.href} aria-label={entry.label} className="print-detail-link">
       {hasImage && <span className="journal-photo-matte" aria-hidden="true"><DecodedImage src={previewUrl(asset)} alt="" loading="lazy" /></span>}
     </Link>
-    <PrintFace className="journal-photo-face" label={label} onOpen={onOpen} badge={entry.badge}>{face}</PrintFace>
+    <PrintFace className="journal-photo-face" label={label} onOpen={onOpen}>{face}</PrintFace>
   </div> : <button type='button' className={className + ' framed-preview'} style={style} data-orientation={ratio < .9 ? 'portrait' : 'landscape'} onClick={onOpen} aria-haspopup="dialog" aria-label={label}>{face}</button>;
 }
 

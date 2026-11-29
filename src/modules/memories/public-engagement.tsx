@@ -9,8 +9,8 @@ import type { PublicComment, PublicComments, PublicEngagement, PublicReaction } 
 
 const emptyEngagement: PublicEngagement = { likes: 0, comments: 0, liked: false, saved: false };
 
-export function PublicEntryActions({ id, value = emptyEngagement, onChange, badge = false }: {
-  id: string; value?: PublicEngagement; onChange: (value: PublicEngagement) => void; badge?: boolean;
+export function PublicEntryActions({ id, value = emptyEngagement, onChange, compact = false }: {
+  id: string; value?: PublicEngagement; onChange: (value: PublicEngagement) => void; compact?: boolean;
 }) {
   const { user, notify } = useApp();
   const [pending, setPending] = useState<PublicReaction | null>(null);
@@ -24,11 +24,13 @@ export function PublicEntryActions({ id, value = emptyEngagement, onChange, badg
     } catch (error) { notify((error as Error).message); }
     finally { setPending(null); }
   }
-  const like = <><Icon name="heart" size={17} /><span>{badge ? value.likes : value.likes || "点赞"}</span></>;
+  const likeLabel = user ? (value.liked ? "取消点赞" : "点赞") : "登录后点赞";
+  const accessibleLabel = compact ? likeLabel : `${likeLabel}，${value.likes} 个赞`;
+  const like = <><Icon name="heart" size={17} />{!compact && <span>{value.likes}</span>}</>;
   const likeControl = user
-    ? <button type="button" aria-pressed={value.liked} aria-label={`${value.liked ? "取消点赞" : "点赞"}，${value.likes} 个赞`} aria-disabled={!!pending} onClick={() => react("like", !value.liked)}>{like}</button>
-    : <Link href="/login" aria-label={`登录后点赞，${value.likes} 个赞`}>{like}</Link>;
-  if (badge) return <span className="print-like">{likeControl}</span>;
+    ? <button type="button" aria-pressed={value.liked} aria-label={accessibleLabel} aria-disabled={!!pending} onClick={() => react("like", !value.liked)}>{like}</button>
+    : <Link href="/login" aria-label={accessibleLabel}>{like}</Link>;
+  if (compact) return <span className="card-like">{likeControl}</span>;
   const save = <><Icon name="bookmark" size={17} /><span>{value.saved ? "已收藏" : "收藏"}</span></>;
   return <div className="public-entry-actions" role="group" aria-label="公开日常互动">
     <Link href="#comments" aria-label={value.comments ? `评论，${value.comments} 条` : "评论"}><Icon name="comment" size={17} /><span>{value.comments || "评论"}</span></Link>

@@ -15,8 +15,9 @@ export function PhotoWall({ memories, publicScope, onEngagement }: { memories: M
   return <section className="photo-wall" aria-label="照片墙">
     <div className="photo-wall-heading"><span>光阴接触印相 · CONTACT SHEET</span><span>{items.length} 帧已显影</span></div>
     <div className="journal-wall-grid">{items.map(({ memory, asset }, index) => <article className="wall-item" key={asset.id}>
-      <div className="wall-preview-well"><MediaThumbnail asset={asset} entry={{ href: memoryHref(memory.id, publicScope), label: '阅读日常：' + (memory.title || dateText(memory.happenedAt)), badge: publicScope && <PublicEntryActions badge id={memory.id} value={memory.engagement} onChange={value => onEngagement(memory.id, value)} /> }} className="wall-image" onOpen={() => setSelected(index)} label={'查看' + (asset.mime.startsWith("video/") ? "视频" : "图片") + '：' + asset.filename} /></div>
+      <div className="wall-preview-well"><MediaThumbnail asset={asset} entry={{ href: memoryHref(memory.id, publicScope), label: '阅读日常：' + (memory.title || dateText(memory.happenedAt)) }} className="wall-image" onOpen={() => setSelected(index)} label={'查看' + (asset.mime.startsWith("video/") ? "视频" : "图片") + '：' + asset.filename} /></div>
       <Link href={memoryHref(memory.id, publicScope)} className="wall-caption"><span>{memory.title && <strong>{memory.title}</strong>}<time dateTime={memory.happenedAt}>{dateText(memory.happenedAt, { month: "long", day: "numeric" })}</time></span></Link>
+      {publicScope && <PublicEntryActions compact id={memory.id} value={memory.engagement} onChange={value => onEngagement(memory.id, value)} />}
     </article>)}</div>
     {selected !== null && <MediaViewer assets={items.map(item => item.asset)} initial={selected} close={() => setSelected(null)} />}
   </section>;
