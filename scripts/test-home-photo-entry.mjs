@@ -31,6 +31,8 @@ try {
     const auth = Promise.withResolvers(), firstPreview = Promise.withResolvers();
     try {
       await page.route('**/api/auth/me',async route=>{ await auth.promise; await route.fulfill({json:{user:null}}); });
+      await page.route('**/api/memories/home-1?scope=public',r=>r.fulfill({json:items[1]}));
+      await page.route('**/api/memories/home-1/engagement',r=>r.fulfill({json:{items:[],nextCursor:null}}));
       await page.route('**/api/memories?*',route=>route.fulfill({json:{items,nextCursor:null}}));
       await page.route('**/home-photo-fixture-*.webp*',async route=>{
         const n = Number(route.request().url().match(/fixture-(\d+)/)[1]);
@@ -67,10 +69,38 @@ try {
         await pics.evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
         await page.screenshot({path:path.join(output,`home-${width}.png`),animations:'disabled'});
       }
-      await cards.first().getByRole('button').click();
+      await page.unroute('**/visuals/films/*.mp4');
+      const hero=page.locator('.cinematic-opening');
+      const art=hero.locator('.cinematic-opening-art');
+      await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const h=await hero.boundingBox(), a=await art.boundingBox();
+      assert(Math.abs(a.x-h.x)<1 && Math.abs(a.width-h.width)<1 && Math.abs(a.height-h.height)<1,`no duplicated side panels on the home cover: ${JSON.stringify({width,h,a})}`);
+      assert.deepEqual(await art.evaluate(el=>[getComputedStyle(el).backgroundSize,getComputedStyle(el).filter,getComputedStyle(el).maskImage]),['cover','none','none']);
+      const opener=page.locator('.opening-photo-surface');
+      await opener.dblclick({position:{x:16,y:16}});
+      const cover=page.locator('dialog.cover-photo-viewer[open]'); await cover.waitFor();
+      assert.equal(await cover.locator('nav,a,.immersive-zoom-controls').count(),0);
+      const full=cover.locator('.immersive-image img'); await full.evaluate(img=>img.decode());
+      assert.match(await full.getAttribute('src'),/grassland-full\.webp$/);
+      if(width===1920) {
+        await page.waitForFunction(()=>{const v=document.querySelector('.immersive-film video');return v?.dataset.live==='grassland' && v.currentTime>.2 && v.videoWidth>0;});
+        await page.keyboard.press('Escape');
+      } else {
+        assert.equal(await cover.locator('video').getAttribute('src'),null);
+        await cover.locator('.immersive-stage').click();
+      }
+      await cover.waitFor({state:'hidden'});
+      await cards.first().locator('.print-open').click();
       const modal = page.locator('dialog.immersive-viewer[open]');
       await modal.waitFor();
       await modal.locator('.immersive-stage').click(); await modal.waitFor({state:'hidden'});
+      assert.equal(await modal.count(),0);
+      const second=cards.nth(1);
+      assert.equal(await second.locator('.print-detail-link').getAttribute('href'),'/memories/home-1?scope=public');
+      if(width<760) await second.tap({position:{x:4,y:20}}); else await second.click({position:{x:4,y:20}});
+      await page.waitForURL(new URL('/memories/home-1?scope=public',baseURL).href);
+      await page.goto('/');
       await cta.click();
       await page.locator('.photo-wall').waitFor();
       console.log(`PASS ${width}px: parallel guest fetch, first image priority, ${width>=1280?4:2} columns, photo viewer and gallery CTA`);
@@ -105,6 +135,7 @@ try {
     const cards = page.locator('.projection-contact-grid .projection-contact-card');
     await cards.filter({hasText:'仅我可见的照片'}).waitFor();
     assert.equal(await cards.count(),1);
+    assert.equal(await cards.first().locator('.print-detail-link').getAttribute('href'),'/memories/home-0');
     assert.equal(await page.getByRole('link',{name:'查看照片',exact:true}).getAttribute('href'),'/memories?scope=mine&type=photo&view=gallery');
     console.log('PASS authenticated home: separate photo scope and album destination');
   } finally { session.resolve(); guest.resolve(); await ctx.close(); }

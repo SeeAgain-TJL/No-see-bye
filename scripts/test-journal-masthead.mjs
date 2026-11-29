@@ -27,7 +27,7 @@ try {
     const page=await ctx.newPage(); page.setDefaultTimeout(10000);
     if(!external){
       await page.route('**/api/auth/me',r=>r.fulfill({json:{user:{id:'tester',username:'tester',email:null}}}));
-      await page.route('**/api/memories?*',r=>r.fulfill({json:{items,nextCursor:null}}));
+      await page.route(/\/api\/memories(?:\?|$)/,r=>r.fulfill({json:{items,nextCursor:null}}));
       await page.route(/\/api\/memories\/print-\d+(?:\/engagement)?(?:\?|$)/, async route => {
         const url = new URL(route.request().url());
         const item = items.find(entry => url.pathname.split('/')[3] === entry.id);
@@ -50,7 +50,9 @@ try {
         const image=header.locator('.journal-cover-film img'); await image.evaluate(img=>img.decode());
         const frame=await header.boundingBox(), film=await image.boundingBox();
         assert(frame.height>=200 && frame.height<=400 && (width < 1500 || frame.width>1300), JSON.stringify(frame));
-        assert(film.width>frame.width*.75 && Math.abs(film.height-frame.height)<1);
+        assert(Math.abs(film.x-frame.x)<1 && Math.abs(film.width-frame.width)<1 && Math.abs(film.height-frame.height)<1, 'the still must fill the whole cover');
+        assert.equal(await header.locator('.journal-cover-echo').count(),0);
+        assert.deepEqual(await image.evaluate(img => [getComputedStyle(img.parentElement).maskImage,getComputedStyle(img).filter,getComputedStyle(img).objectFit]),['none','none','cover']);
         for(const ctl of await header.locator('h1,.journal-masthead-actions > *, .journal-scope-switch').all()) {
           const b=await ctl.boundingBox(); assert(b.x>=frame.x && b.y>=frame.y && b.x+b.width<=frame.x+frame.width+1 && b.y+b.height<=frame.y+frame.height+1);
         }
@@ -58,6 +60,8 @@ try {
         if (width===1280 || width===390) {
           await page.emulateMedia({reducedMotion:'no-preference'});
           await page.waitForFunction(()=>{const v=document.querySelector('.journal-cover-film video');return v?.dataset.live && v.currentTime>.15;});
+          const moving=await video.boundingBox(); assert(Math.abs(moving.x-frame.x)<1 && Math.abs(moving.width-frame.width)<1);
+          assert.equal(await video.evaluate(v=>getComputedStyle(v).objectFit),'cover');
           const t=await video.evaluate(v=>v.currentTime); await page.waitForFunction(t=>document.querySelector('.journal-cover-film video').currentTime>t+.25,t);
           await page.emulateMedia({reducedMotion:'reduce'});
         }
@@ -76,8 +80,13 @@ try {
           await page.goto(`/memories?scope=${scope}&view=${view}`);
           const card=page.locator(view==='grid'?'.projection-contact-photo':'.journal-mounted-photo').first();
           await card.scrollIntoViewIfNeeded();
-          const fg=card.locator(view==='grid'?'.contact-print img':':scope > .decoded-image img'), bg=card.locator(view==='grid'?'.contact-backdrop img':'.journal-photo-matte img');
+          const fg=card.locator(view==='grid'?'.contact-print img':'.journal-photo-face .print-open img'), bg=card.locator(view==='grid'?'.contact-backdrop img':'.journal-photo-matte img');
           await fg.evaluate(img=>img.decode()); await bg.evaluate(img=>img.decode());
+          const mounted=card.locator('.print-open [data-finish]'); await mounted.waitFor();
+          const rail=await mounted.evaluate(el=>{const style=getComputedStyle(el,'::after');return [parseFloat(style.borderTopWidth),style.pointerEvents]});
+          assert(rail[0]>=2 && rail[0]<=8 && rail[1]==='none');
+          assert.equal(await bg.evaluate(el=>el.parentElement.hasAttribute('data-finish')),false);
+          if(output && view==='grid' && scope==='public' && [390,1440].includes(width)) await card.screenshot({path:path.join(output,'framed-print-'+width+'.png')});
           assert.equal(await fg.evaluate(e=>e.currentSrc),await bg.evaluate(e=>e.currentSrc));
           assert.equal(await fg.evaluate(e=>getComputedStyle(e).objectFit),'contain');
           assert.equal(await fg.evaluate(e=>getComputedStyle(e).filter),'none');
@@ -93,7 +102,7 @@ try {
             assert.equal(firstRow, columns, `${scope} at ${width}px: photos in the first row`);
             assert(Math.abs(mount.width / mount.height - .8)<.02, 'mount should scale proportionally');
             assert(Math.abs(print.width / print.height - .75)<.02, 'portrait must preserve the source ratio');
-            assert.equal(await card.locator('svg, .projection-contact-expand').count(),0,'opening the photo needs no overlay arrow');
+            assert.equal(await card.locator('.print-open svg, .projection-contact-expand').count(),0,'opening the photo needs no overlay arrow');
             if (scope==='mine') {
               assert.equal(await page.locator('.journal-entry-actions').count(),0);
               const trigger=page.getByRole('button',{name:'更多日常操作'}).first();
@@ -109,19 +118,9 @@ try {
               await confirm.waitFor({state:'hidden'});
             } else {
               assert.equal(await page.getByRole('button',{name:'更多日常操作'}).count(),0);
-              const actions=page.getByRole('group',{name:'公开日常互动'}).first();
-              const bounds=await actions.boundingBox();
-              let end=bounds.x;
-              for (const action of await actions.locator('a,button').all()) {
-                const target=await action.boundingBox();
-                assert(target.width>=44 && target.height>=44 && target.x>=end-.5 && target.x+target.width<=bounds.x+bounds.width+.5);
-                end=target.x+target.width;
-              }
-              const like=actions.getByRole('button',{name:/^点赞/});
-              if(width<760) await like.tap();
-              else await like.click();
-              await actions.getByRole('button',{name:/^取消点赞/}).waitFor();
-              assert(await actions.getByRole('link',{name:'评论',exact:true}).getAttribute('href') === '/memories/print-0?scope=public#comments');
+              assert.equal(await card.locator('.print-like').count(),1);
+              assert.equal(await grid.getByRole('link',{name:/评论|收藏/}).count(),0);
+              assert.equal(await grid.getByRole('button',{name:/评论|收藏/}).count(),0);
             }
           }
           if(view!=='grid') {
@@ -129,8 +128,39 @@ try {
             assert(box.height>=115 && inner.width<box.width-6 && inner.height<box.height-6, JSON.stringify({width,view,box,inner}));
             if(view==='timeline' && !external) assert(box.width/box.height<1.3,'portrait must not sit in a horizontal strip');
           }
-          await card.click(); await viewer.waitFor(); await viewer.locator('.immersive-stage').click(); await viewer.waitFor({state:'hidden'});
+          if (!external && scope==='public') {
+            const badge=card.locator('.print-like button'), b=await badge.boundingBox(), p=await fg.boundingBox();
+            assert(b.width>=43.5 && b.height>=43.5 && Math.abs(b.x+b.width-p.x-p.width)<2 && Math.abs(b.y+b.height-p.y-p.height)<2, JSON.stringify({view,width,b,p}));
+            assert.equal(await badge.textContent(),'0');
+            if(width<760) await badge.tap(); else await badge.click();
+            await card.getByRole('button',{name:'取消点赞，1 个赞'}).waitFor();
+            assert.equal(await badge.getAttribute('aria-pressed'),'true');
+            assert.equal(await badge.textContent(),'1');
+            assert.equal(await viewer.count(),0);
+          }
+          if(width<760) await fg.tap(); else await fg.click(); await viewer.waitFor(); assert.equal(await viewer.locator('[data-finish]').count(),0); await viewer.locator('.immersive-stage').click(); await viewer.waitFor({state:'hidden'});
           assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+          if(!external && [1440,390].includes(width)) {
+            const path='/memories/print-0'+(scope==='public'?'?scope=public':'');
+            const url=page.url();
+            const enter=async () => {
+              await page.waitForURL(new URL(path,baseURL).href);
+              if(scope==='public') {
+                const actions=page.getByRole('group',{name:'公开日常互动'});
+                assert.equal(await actions.getByRole('link',{name:'评论',exact:true}).getAttribute('href'),'#comments');
+                await actions.getByRole('button',{name:'收藏',exact:true}).click();
+                await actions.getByRole('button',{name:'取消收藏'}).waitFor();
+                await page.getByRole('textbox',{name:'写评论'}).waitFor();
+              }
+              await page.goto(url);
+            };
+            await card.scrollIntoViewIfNeeded();
+            if(width<760) await card.tap({position:{x:4,y:20}}); else await card.click({position:{x:4,y:20}});
+            await enter();
+            const caption=page.locator(view==='grid'?'.projection-contact-caption h3':view==='gallery'?'.wall-caption strong':'.memory-title h2').first();
+            if(width<760) await caption.tap(); else await caption.click();
+            await enter();
+          }
           if(output && view==='grid' && [320,390,1440,1920].includes(width)){
             await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
             await page.screenshot({path:path.join(output,`${scope}-${width}.png`),fullPage:true});
@@ -138,6 +168,14 @@ try {
         }
       }
       if (!external && [1920,390].includes(width)) {
+        await page.route('**/api/account', r=>r.fulfill({json:{user:{username:'tester',hasLocalPassword:true},usedBytes:64,records:1,quotaBytes:null,security:{requiresEmailVerification:false,recoveryEmails:[]}}}));
+        await page.goto('/settings');
+        const password=page.getByLabel('新密码',{exact:true}), confirm=page.getByLabel('确认新密码');
+        await confirm.waitFor();
+        const a=await password.boundingBox(), b=await confirm.boundingBox();
+        assert(b.y>=a.y+a.height && Math.abs(a.x-b.x)<1 && Math.abs(a.width-b.width)<1);
+        assert(!/图片不超过 5 MB|不设个人总量上限/.test(await page.locator('.settings-grid').innerText()));
+        await page.getByRole('button',{name:'更换头像'}).waitFor();
         await page.goto('/');
         const play=page.getByRole('button',{name:'自动播放照片，每张停留2秒'});
         await play.waitFor();

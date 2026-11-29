@@ -73,7 +73,7 @@
   .app-shell .topbar .account-divider { display: none; }
   .journal-entry-actions :is(a,button) { min-height: 48px; }
 }
-/* One panoramic scene across the reading column. Only its quiet outer edges use the poster. */
+/* One panoramic scene across the reading column. The still and the film use the same edge-to-edge crop. */
 .main-content:has(.journal-masthead) { width: 100%; max-width: 1980px; }
 .journal-experience:has(.journal-masthead) { width: 100%; max-width: none; }
 .journal-masthead {
@@ -84,9 +84,7 @@
   color: #fffdf5; background: var(--cinema-matte);
 }
 .journal-cover-photo { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; overflow: hidden; }
-.journal-cover-echo { position: absolute; inset: -18px; background-size: cover; background-position: center; filter: blur(14px); }
-.journal-cover-film { position: absolute; inset: 0; width: min(100%, max(78%, calc(var(--mast-height) * 2.7))); margin-inline: auto;
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.journal-cover-film { position: absolute; inset: 0; }
 .journal-cover-film :is(img,video) { width: 100%; height: 100%; object-fit: cover; object-position: center 49%; }
 .journal-masthead::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, #0c181bb3, #0c181b00 65%), linear-gradient(0deg, #0918176b, transparent 68%); }
@@ -111,8 +109,6 @@
 }
 @media (max-width: 760px) {
   .journal-masthead { --mast-height: clamp(206px, 55vw, 264px); padding: 20px; }
-  .journal-cover-film { width: 100%; mask-image: none; }
-  .journal-cover-echo { display: none; }
   .journal-masthead::after { background: linear-gradient(0deg, #091713cc, #12252338 65%, transparent); }
 }
 
@@ -145,8 +141,14 @@
 .journal-photo-matte > .decoded-image { position: absolute; inset: -6%; width: 112%; height: 112%; opacity: .76; filter: blur(12px) saturate(.87); }
 :root[data-theme] .journal-mounted-photo .journal-photo-matte img { width: 100%; height: 100%; object-fit: cover; }
 .journal-photo-matte :is(.image-placeholder,.image-unavailable) { display: none; }
-:root[data-theme] .journal-experience .journal-mounted-photo.framed-preview > .decoded-image {
+/* Size the foreground button to the contained pixels, not the whole letterbox. */
+.journal-mounted-photo { container-type: size; }
+.journal-photo-face {
   --mat-edge: clamp(6px, .85vw, 14px);
-  position: absolute; inset: var(--mat-edge); width: auto; height: auto; background: transparent;
+  position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%;
+  width: min(calc(100cqw - 2 * var(--mat-edge)), calc((100cqh - 2 * var(--mat-edge)) * var(--media-ratio)));
+  aspect-ratio: var(--media-ratio);
 }
-:root[data-theme] .journal-experience .journal-mounted-photo.framed-preview > .decoded-image > img { width: 100%; height: 100%; object-fit: contain; filter: none; transform: none; }
+:root[data-theme] .journal-photo-face .print-open > .decoded-image,
+:root[data-theme] .journal-photo-face .print-open > .video-placeholder { position: absolute; inset: 0; width: 100%; height: 100%; }
+:root[data-theme] .journal-photo-face .print-open img { display: block; width: 100%; height: 100%; object-fit: contain; filter: none; transform: none; }

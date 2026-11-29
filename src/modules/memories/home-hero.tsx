@@ -37,7 +37,7 @@ function GuestOpening({ allowMotion }: { allowMotion: boolean }) {
         </div>
       </div>
     </section>
-    {view !== null && <MediaViewer assets={sceneImages} initial={view} close={() => setView(null)} zoomControls />}
+    {view !== null && <MediaViewer assets={[sceneImages[view]]} initial={0} coverTheme={themeNames[view]} close={() => setView(null)} />}
   </>;
 }
 

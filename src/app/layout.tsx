@@ -39,6 +39,7 @@ import './projection-studio.css';
 import './ui-refresh.css';
 import './journal-touch.css';
 import './journal-interactions.css';
+import './print-mount.css';
 
 const display = Bricolage_Grotesque({
   subsets: ["latin"],

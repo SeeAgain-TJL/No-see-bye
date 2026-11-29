@@ -75,10 +75,8 @@ export function PasswordSecurity({ security, onChanged }: { security: PasswordSe
     <h2>修改密码</h2>
     {security.requiresEmailVerification && !security.mailConfigured && <p className="security-mail-unavailable" role="status"><Icon name="lock" size={16} />验证码邮件暂不可用，需由管理员配置发信服务。</p>}
     <label>当前密码<input name="currentPassword" type="password" required maxLength={72} autoComplete="current-password" disabled={busy} /></label>
-    <div className="security-password-pair">
-      <label>新密码<input name="newPassword" type="password" required minLength={8} maxLength={72} autoComplete="new-password" placeholder="至少 8 位" disabled={busy} /></label>
-      <label>确认新密码<input name="confirmPassword" type="password" required minLength={8} maxLength={72} autoComplete="new-password" disabled={busy} /></label>
-    </div>
+    <label>新密码<input name="newPassword" type="password" required minLength={8} maxLength={72} autoComplete="new-password" placeholder="至少 8 位" disabled={busy} /></label>
+    <label>确认新密码<input name="confirmPassword" type="password" required minLength={8} maxLength={72} autoComplete="new-password" disabled={busy} /></label>
     {security.requiresEmailVerification && <>{security.recoveryEmails.length > 0 ? <label>验证邮箱<select name="email" defaultValue={security.recoveryEmails[0]} disabled={busy}>{security.recoveryEmails.map(email => <option key={email} value={email}>{email}</option>)}</select></label>
       : <label>安全邮箱<input name="email" type="email" required autoComplete="email" maxLength={254} placeholder="用于接收验证码" disabled={busy} /><small>本次验证成功后，此邮箱将绑定为账号的安全邮箱。</small></label>}
     <div className="security-verification">
