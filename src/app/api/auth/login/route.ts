@@ -16,7 +16,11 @@ export async function POST(req: NextRequest) {
     const hash = user?.passwordHash || "$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
     const valid = await bcrypt.compare(body.password, hash);
     if (!user) throw new HttpError(404, "该账号尚未注册，请先创建账号");
-    if (!user.hasLocalPassword) throw new HttpError(400, `该账号使用 ${user.oauthAccounts.some(a => a.provider === "github") ? "GitHub" : "第三方"} 登录，请使用下方对应入口`);
+    if (!user.hasLocalPassword) {
+      if (user.oauthAccounts.some(account => account.provider === "github"))
+        throw new HttpError(400, "该账号使用 GitHub 登录，请使用下方入口");
+      throw new HttpError(400, "该账号的第三方登录入口已停用，请联系站点管理员");
+    }
     if (!valid) throw new HttpError(401, "密码不正确，请重新输入");
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), lastSeenAt: new Date(), loginCount: { increment: 1 } } });
     return withSession(NextResponse.json({ user: publicUser(user) }), signToken({ userId: user.id, email: user.email, sessionVersion: user.sessionVersion }));

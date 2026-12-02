@@ -33,6 +33,8 @@ const env = {
   PORT: String(port),
   SMTP_HOST: "127.0.0.1", SMTP_PORT: String(inbox.port), SMTP_SECURE: "false", SMTP_USER: "", SMTP_PASSWORD: "", SMTP_FROM: "test@example.test",
   PASSWORD_EMAIL_VERIFICATION: "true",
+  GITHUB_CLIENT_ID: "github-fixture-id", GITHUB_CLIENT_SECRET: "github-fixture-secret", GITHUB_REDIRECT_URI: "",
+  // A leftover production setting must never re-enable the removed provider.
   QQ_APP_ID: "qq-fixture-id", QQ_APP_KEY: "qq-fixture-key", QQ_REDIRECT_URI: "",
 };
 if (releaseMode) {
@@ -99,7 +101,7 @@ let output = "";
 const serverEntry = releaseMode ? ["server.js"] : ["node_modules/next/dist/bin/next", "start", "-p", String(port)];
 const server = spawn(
   runtime,
-  ["--import", new URL("./test-support/qq-oauth.mjs", import.meta.url).href, ...serverEntry],
+  ["--import", new URL("./test-support/github-oauth.mjs", import.meta.url).href, ...serverEntry],
   { cwd: workspace, env, stdio: ["ignore", "pipe", "pipe"] },
 );
 server.stdout.on("data", (b) => {
@@ -180,34 +182,43 @@ try {
     await new Promise((r) => setTimeout(r, 300));
   }
   const { data: availableProviders } = await call("/api/auth/providers");
-  assert(availableProviders.providers.includes("qq"));
+  assert.deepEqual(availableProviders.providers, ["github"]);
   for (const mode of ["login", "register"]) {
     const page = await fetch(base + "/" + mode);
     assert.equal(page.status, 200);
-    assert.match(await page.text(), /href="\/api\/auth\/qq"/);
+    const html = await page.text();
+    assert.match(html, /href="\/api\/auth\/github"/);
+    assert.doesNotMatch(html, /href="\/api\/auth\/qq(?:\/|"|\?)/);
   }
-  const qqStart = await fetch(base + "/api/auth/qq", { redirect: "manual" });
-  assert.equal(qqStart.status, 307);
-  const qqAuthorize = new URL(qqStart.headers.get("location"));
-  const qqCallback = "/api/auth/qq/callback";
-  assert.equal(qqAuthorize.origin + qqAuthorize.pathname, "https://graph.qq.com/oauth2.0/authorize");
-  assert.equal(qqAuthorize.searchParams.get("redirect_uri"), base + qqCallback);
-  assert.equal(qqAuthorize.searchParams.get("client_id"), env.QQ_APP_ID);
-  const qqState = qqAuthorize.searchParams.get("state");
-  assert.match(qqState, /^[A-Za-z0-9_-]{43}$/);
-  const qqCookie = qqStart.headers.get("set-cookie").split(";")[0];
-  assert.equal(qqCookie, "oauth_state_qq=" + qqState);
-  const qqReturn = base + qqCallback + "?code=qq-fixture-code&state=" + qqState;
-  const rejectedQQ = await fetch(qqReturn, { redirect: "manual" });
-  assert.equal(rejectedQQ.headers.get("location"), base + "/login?error=oauth");
-  const cancelledQQ = await fetch(base + qqCallback + "?error=access_denied", { headers: { Cookie: qqCookie }, redirect: "manual" });
-  assert.equal(cancelledQQ.headers.get("location"), base + "/login?error=cancelled");
-  const signedInQQ = await fetch(qqReturn, { headers: { Cookie: qqCookie }, redirect: "manual" });
-  assert.equal(signedInQQ.headers.get("location"), base + "/");
-  const qqSession = signedInQQ.headers.getSetCookie().find(cookie => cookie.startsWith("memory_session="));
-  assert(qqSession);
-  const qqUser = (await call("/api/account", { cookie: qqSession.split(";")[0] })).data;
-  assert.equal(qqUser.user.displayName, "QQ fixture user");
+  for (const path of ["/api/auth/qq", "/api/auth/qq/callback?code=old-code&state=old-state"]) {
+    const response = await fetch(base + path, { redirect: "manual", headers: { Cookie: "oauth_state_qq=old-state" } });
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get("location"), null);
+    assert.equal(response.headers.get("set-cookie"), null);
+  }
+  const githubPath = "/api/auth/github";
+  const githubStart = await fetch(base + githubPath, { redirect: "manual" });
+  assert.equal(githubStart.status, 307);
+  const githubAuthorize = new URL(githubStart.headers.get("location"));
+  assert.equal(githubAuthorize.origin + githubAuthorize.pathname, "https://github.com/login/oauth/authorize");
+  assert.equal(githubAuthorize.searchParams.get("redirect_uri"), base + githubPath);
+  assert.equal(githubAuthorize.searchParams.get("client_id"), env.GITHUB_CLIENT_ID);
+  const githubState = githubAuthorize.searchParams.get("state");
+  assert.match(githubState, /^[A-Za-z0-9_-]{43}$/);
+  const githubCookie = githubStart.headers.get("set-cookie").split(";")[0];
+  assert.equal(githubCookie, "oauth_state_github=" + githubState);
+  const githubReturn = base + githubPath + "?code=github-fixture-code&state=" + githubState;
+  const rejectedGitHub = await fetch(githubReturn, { redirect: "manual" });
+  assert.equal(rejectedGitHub.headers.get("location"), base + "/login?error=oauth");
+  const cancelledGitHub = await fetch(base + githubPath + "?error=access_denied", { headers: { Cookie: githubCookie }, redirect: "manual" });
+  assert.equal(cancelledGitHub.headers.get("location"), base + "/login?error=cancelled");
+  const signedInGitHub = await fetch(githubReturn, { headers: { Cookie: githubCookie }, redirect: "manual" });
+  assert.equal(signedInGitHub.headers.get("location"), base + "/");
+  const githubSession = signedInGitHub.headers.getSetCookie().find(cookie => cookie.startsWith("memory_session="));
+  assert(githubSession);
+  const githubUser = (await call("/api/account", { cookie: githubSession.split(";")[0] })).data;
+  assert.equal(githubUser.user.displayName, "GitHub fixture user");
+  assert.deepEqual(githubUser.user.loginMethods, ["github"]);
   passed += 4;
   if (releaseMode) {
     const health = await fetch(base + "/api/health");
@@ -893,7 +904,7 @@ try {
   const wrong = await call("/api/auth/login", { method:"POST", body:{emailOrUsername:"person_b",password:"bad-password"},status:401 });
   assert.match(wrong.data.error,/密码不正确/);
   const providers = await call("/api/auth/providers");assert.equal(providers.data.smsEnabled,undefined);
-  assert.equal((await fetch(base+"/api/auth/sms",{method:"POST"})).status,405);passed++;
+  assert.equal((await fetch(base+"/api/auth/sms",{method:"POST"})).status,404);passed++;
   const credentials={username:"captcha_person",password:"IndependentPass123",confirmPassword:"IndependentPass123"};
   await call("/api/auth/challenge",{method:"POST",body:credentials,headers:{Origin:"https://evil.example"},status:403});
   const mismatch=await call("/api/auth/challenge",{method:"POST",body:{...credentials,confirmPassword:"DifferentPass123"},status:400});assert.match(mismatch.data.error,/不一致/);
