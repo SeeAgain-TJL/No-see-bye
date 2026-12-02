@@ -4,7 +4,7 @@ import { prisma } from "@/core/prisma";
 import { HttpError } from "@/core/http";
 import bcrypt from "bcryptjs";
 
-export type OAuthProvider = "qq" | "github";
+export type OAuthProvider = "github";
 export type OAuthProfile = {
   providerAccountId: string;
   displayName: string;
@@ -12,11 +12,6 @@ export type OAuthProfile = {
 };
 
 const configs = {
-  qq: {
-    appId: () => process.env.QQ_APP_ID,
-    secret: () => process.env.QQ_APP_KEY,
-    authorization: "https://graph.qq.com/oauth2.0/authorize",
-  },
   github: {
     appId: () => process.env.GITHUB_CLIENT_ID,
     secret: () => process.env.GITHUB_CLIENT_SECRET,
@@ -33,12 +28,12 @@ export function configuredProviders() {
   return (Object.keys(configs) as OAuthProvider[]).filter(isOAuthConfigured);
 }
 
-export function callbackUrl(provider: OAuthProvider) {
-  const explicit = process.env[provider === "qq" ? "QQ_REDIRECT_URI" : "GITHUB_REDIRECT_URI"];
+export function callbackUrl() {
+  const explicit = process.env.GITHUB_REDIRECT_URI;
   if (explicit) return explicit;
   const origin = process.env.APP_ORIGIN;
   if (!origin) throw new HttpError(503, "站点地址尚未配置");
-  return new URL(provider === "qq" ? "/api/auth/qq/callback" : "/api/auth/github", origin).toString();
+  return new URL("/api/auth/github", origin).toString();
 }
 
 export function authorizationUrl(provider: OAuthProvider, state: string) {
@@ -46,11 +41,11 @@ export function authorizationUrl(provider: OAuthProvider, state: string) {
   const config = configs[provider];
   const query = new URLSearchParams({
     client_id: config.appId()!,
-    redirect_uri: callbackUrl(provider),
+    redirect_uri: callbackUrl(),
     response_type: "code",
     state,
+    scope: "read:user user:email",
   });
-  if (provider === "github") query.set("scope", "read:user user:email");
   return `${config.authorization}?${query.toString()}`;
 }
 
@@ -72,39 +67,13 @@ function providerError(payload: Record<string, unknown>) {
     throw new HttpError(502, "第三方登录授权失败，请重试");
 }
 
-async function qqProfile(code: string): Promise<OAuthProfile> {
-  const tokenQuery = new URLSearchParams({
-    grant_type: "authorization_code",
-    client_id: configs.qq.appId()!,
-    client_secret: configs.qq.secret()!,
-    code,
-    redirect_uri: callbackUrl("qq"),
-  });
-  const tokenText = await requestText(`https://graph.qq.com/oauth2.0/token?${tokenQuery}`);
-  const token = new URLSearchParams(tokenText);
-  const accessToken = token.get("access_token");
-  if (!accessToken || token.get("error")) throw new HttpError(502, "QQ 授权失败，请重试");
-  const openIdText = await requestText(`https://graph.qq.com/oauth2.0/me?access_token=${encodeURIComponent(accessToken)}`);
-  const match = openIdText.match(/^\s*callback\(\s*(\{[\s\S]*\})\s*\)\s*;?\s*$/);
-  if (!match) throw new HttpError(502, "QQ 用户信息获取失败");
-  const openId = JSON.parse(match[1]) as { openid?: string; client_id?: string; error?: string };
-  if (openId.error || openId.client_id !== configs.qq.appId() || !openId.openid)
-    throw new HttpError(502, "QQ 用户信息获取失败");
-  const info = await requestJson(`https://graph.qq.com/user/get_user_info?access_token=${encodeURIComponent(accessToken)}&oauth_consumer_key=${encodeURIComponent(configs.qq.appId()!)}&openid=${encodeURIComponent(openId.openid)}`);
-  if (info.ret !== 0) throw new HttpError(502, "QQ 用户信息获取失败");
-  return {
-    providerAccountId: openId.openid,
-    displayName: typeof info.nickname === "string" ? info.nickname : "QQ 用户",
-  };
-}
-
 const githubHeaders = {
   Accept: "application/vnd.github+json",
   "X-GitHub-Api-Version": "2022-11-28",
   "User-Agent": "no-see-bye",
 };
 
-async function githubProfile(code: string): Promise<OAuthProfile> {
+export async function fetchGitHubProfile(code: string): Promise<OAuthProfile> {
   const token = await requestJson("https://github.com/login/oauth/access_token", {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "no-see-bye" },
@@ -112,7 +81,7 @@ async function githubProfile(code: string): Promise<OAuthProfile> {
       client_id: configs.github.appId()!,
       client_secret: configs.github.secret()!,
       code,
-      redirect_uri: callbackUrl("github"),
+      redirect_uri: callbackUrl(),
     }).toString(),
   });
   providerError(token);
@@ -140,10 +109,6 @@ async function githubProfile(code: string): Promise<OAuthProfile> {
     displayName: typeof info.name === "string" && info.name.trim() ? info.name : (typeof info.login === "string" ? info.login : "GitHub 用户"),
     email,
   };
-}
-
-export async function fetchOAuthProfile(provider: OAuthProvider, code: string) {
-  return provider === "qq" ? qqProfile(code) : githubProfile(code);
 }
 
 function safeUsername(provider: OAuthProvider, providerAccountId: string) {

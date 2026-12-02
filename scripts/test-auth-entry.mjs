@@ -15,7 +15,7 @@ try {
   let baseURL = process.env.QA_BASE;
   if (!baseURL) {
     const social = process.env.QA_SOCIAL === 'off' ? '' : 'fixture';
-    Object.assign(process.env, { NODE_ENV: 'production', GITHUB_CLIENT_ID: social, GITHUB_CLIENT_SECRET: social, QQ_APP_ID: social, QQ_APP_KEY: social });
+    Object.assign(process.env, { NODE_ENV: 'production', GITHUB_CLIENT_ID: social, GITHUB_CLIENT_SECRET: social, QQ_APP_ID: "legacy-fixture", QQ_APP_KEY: "legacy-fixture" });
     app = require('next')({ dev: false });
     await app.prepare();
     server = createServer(app.getRequestHandler());
@@ -60,6 +60,11 @@ try {
       };
       for (const first of ['login','register']) {
         await page.goto(`/${first}`);
+        assert.equal(await page.locator('a[href^="/api/auth/qq"]').count(), 0);
+        if (!process.env.QA_BASE) {
+          const github = page.getByRole('link', { name: '使用 GitHub 继续' });
+          assert.equal(await github.count(), process.env.QA_SOCIAL === 'off' ? 0 : 1);
+        }
         const imageSource = await art.evaluate(async el => {
           const image = new Image();
           image.src = getComputedStyle(el).backgroundImage.slice(5, -2);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { HttpError } from "@/core/http";
-import { authorizationUrl, callbackUrl, fetchOAuthProfile, findOrCreateOAuthUser, isOAuthConfigured, newState, stateCookieName, stateCookieOptions, type OAuthProvider } from "@/core/oauth";
+import { authorizationUrl, callbackUrl, fetchGitHubProfile, findOrCreateOAuthUser, isOAuthConfigured, newState, stateCookieName, stateCookieOptions } from "@/core/oauth";
 import { signToken, withSession } from "@/core/auth";
 import { prisma } from "@/core/prisma";
 function noStore(response: NextResponse) {
@@ -12,14 +12,15 @@ function loginRedirect(req: NextRequest, error = "oauth") {
   location.searchParams.set("error", error);
   return noStore(NextResponse.redirect(location));
 }
-export async function handleOAuthRequest(req: NextRequest, provider: OAuthProvider, callbackOnly = false) {
+export async function GET(req: NextRequest) {
+  const provider = "github";
   if (!isOAuthConfigured(provider)) return loginRedirect(req, "unavailable");
   const stateName = stateCookieName(provider);
   const returnedState = req.nextUrl.searchParams.get("state");
   const code = req.nextUrl.searchParams.get("code");
   const cancelled = req.nextUrl.searchParams.has("error") || req.nextUrl.searchParams.has("error_code");
-  if (cancelled || (callbackOnly && !code)) {
-    const response = loginRedirect(req, cancelled ? "cancelled" : "oauth");
+  if (cancelled) {
+    const response = loginRedirect(req, "cancelled");
     response.cookies.set(stateName, "", { ...stateCookieOptions(), maxAge: 0 });
     return response;
   }
@@ -33,10 +34,10 @@ export async function handleOAuthRequest(req: NextRequest, provider: OAuthProvid
     const expectedState = req.cookies.get(stateName)?.value;
     if (!expectedState || !returnedState || expectedState !== returnedState)
       throw new HttpError(400, "登录状态已过期，请重新尝试");
-    const profile = await fetchOAuthProfile(provider, code);
+    const profile = await fetchGitHubProfile(code);
     const user = await findOrCreateOAuthUser(provider, profile);
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), lastSeenAt: new Date(), loginCount: { increment: 1 } } });
-    const response = withSession(noStore(NextResponse.redirect(new URL("/", callbackUrl(provider)))), signToken({ userId: user.id, email: user.email, sessionVersion: user.sessionVersion }));
+    const response = withSession(noStore(NextResponse.redirect(new URL("/", callbackUrl()))), signToken({ userId: user.id, email: user.email, sessionVersion: user.sessionVersion }));
     response.cookies.set(stateName, "", { ...stateCookieOptions(), maxAge: 0 });
     return response;
   } catch {
