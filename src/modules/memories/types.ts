@@ -34,6 +34,7 @@ export interface Memory {
   assets: MediaAsset[];
   hasLegacyMedia: boolean;
   engagement?: PublicEngagement;
+  commentPage?: PublicComments;
 }
 export interface PublicEngagement {
   likes: number;

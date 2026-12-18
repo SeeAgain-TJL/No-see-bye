@@ -1,4 +1,6 @@
 'use client';
+
+import { discardDraft, readDraft, writeDraft } from "@/lib/tab-drafts";
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '@/components/icons';
@@ -90,7 +92,7 @@ export function PostcardStudio({ user, data, close, onSaved }: { user: UserInfo;
   useEffect(() => {
     // Restore browser-owned draft once after mount; never persist the empty initial form over it.
     let value: Partial<Draft> = {};
-    try { value = JSON.parse(localStorage.getItem(key) || '{}'); } catch { /* An unavailable or invalid draft starts blank. */ }
+    try { value = JSON.parse(readDraft(key) || '{}'); } catch { /* An unavailable or invalid draft starts blank. */ }
     const timer = window.setTimeout(() => {
       setDraft(current => ({ ...current,
         recipient: typeof value?.recipient === 'string' ? value.recipient.slice(0, 32) : current.recipient,
@@ -99,20 +101,19 @@ export function PostcardStudio({ user, data, close, onSaved }: { user: UserInfo;
         cover: typeof value?.cover === 'string' ? value.cover : current.cover,
       }));
       setRestored(true);
-      try { localStorage.setItem(key, localStorage.getItem(key) || '{}'); setDraftStatus('草稿保存在当前浏览器'); }
-      catch { setDraftStatus('浏览器无法保存草稿，请在关闭前下载或存为日常'); }
+      setDraftStatus('草稿仅在当前标签页暂存');
     }, 0);
     return () => clearTimeout(timer);
   }, [key]);
   useEffect(() => {
     if (!restored) return;
-    try { localStorage.setItem(key, JSON.stringify(draft)); } catch { /* Editing remains available when browser storage is full. */ }
+    try { writeDraft(key, JSON.stringify(draft)); } catch { /* Editing remains available when browser storage is full. */ }
   }, [draft, key, restored]);
 
   function edit<K extends keyof Draft>(field: K, value: Draft[K]) {
     setDraft(current => ({ ...current, [field]: value })); setError('');
     if (restored) {
-      try { localStorage.setItem(key, JSON.stringify({ ...draft, [field]: value })); setDraftStatus('草稿已保存在当前浏览器'); }
+      try { writeDraft(key, JSON.stringify({ ...draft, [field]: value })); setDraftStatus('草稿仅在当前标签页暂存'); }
       catch { setDraftStatus('浏览器无法保存草稿，请在关闭前下载或存为日常'); }
     }
   }
@@ -122,6 +123,8 @@ export function PostcardStudio({ user, data, close, onSaved }: { user: UserInfo;
     setSaving(true); setError('');
     try {
       const result = await api<Memory>('/api/memories', { method: 'POST', body: JSON.stringify({ title: '寄给' + (draft.recipient.trim() || '此刻的自己'), content: `To：${draft.recipient.trim() || '此刻的自己'}\n\n${message}\n\nFrom：${draft.signature.trim() || user.username}`, happenedAt: new Date().toISOString(), visibility: 'private', tags: ['明信片'], mood: '平静', location: '', assetIds: [] }) });
+      discardDraft(key);
+      setDraftStatus('文字已保存为私密日常');
       setSaved({ id: result.id, digest }); notify('明信片文字已保存为私密日常'); onSaved();
     } catch (failure) { setError((failure as Error).message); }
     finally { savePending.current = false; setSaving(false); }

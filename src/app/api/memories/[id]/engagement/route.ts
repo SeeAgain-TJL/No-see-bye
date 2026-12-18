@@ -3,20 +3,12 @@ import { z } from "zod";
 import { prisma } from "@/core/prisma";
 import { assertCurrentSession, getUserFromRequest } from "@/core/auth";
 import { apiError, checkOrigin, HttpError, jsonBody } from "@/core/http";
-import { engagementDTO, engagementSelect, publicEntry, requirePublicEntry } from "@/modules/memories/public-engagement.server";
+import { commentPage, commentSelect, engagementDTO, engagementSelect, firstComments, presentComment, publicEntry, requirePublicEntry } from "@/modules/memories/public-engagement.server";
 
 type Context = { params: Promise<{ id: string }> };
-const commentSelect = {
-  id: true, content: true, createdAt: true,
-  user: { select: { username: true, displayName: true } },
-} as const;
-const presentComment = ({ user, ...comment }: {
-  id: string; content: string; createdAt: Date; user: { username: string; displayName: string };
-}) => ({ ...comment, author: user.displayName || user.username });
 const reactionSchema = z.object({ kind: z.enum(["like", "save"]), active: z.boolean() });
 const commentSchema = z.object({ content: z.string().trim().min(1, "请写下评论").max(500, "评论最多 500 字") });
 const headers = { "Cache-Control": "private, no-store" };
-const pageSize = 20;
 
 export async function GET(req: NextRequest, { params }: Context) {
   try {
@@ -30,11 +22,10 @@ export async function GET(req: NextRequest, { params }: Context) {
       if (cursor && !after) throw new HttpError(400, "评论分页已变化，请刷新后重试");
       return tx.entryComment.findMany({
         where: { entryId: id, ...(after && { OR: [{ createdAt: { lt: after.createdAt } }, { createdAt: after.createdAt, id: { lt: after.id } }] }) },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: pageSize + 1, select: commentSelect,
+        ...firstComments,
       });
     });
-    const page = comments.slice(0, pageSize);
-    return NextResponse.json({ items: page.map(presentComment), nextCursor: comments.length > pageSize ? page.at(-1)?.id : null }, { headers });
+    return NextResponse.json(commentPage(comments), { headers });
   } catch (error) {
     return apiError(error);
   }

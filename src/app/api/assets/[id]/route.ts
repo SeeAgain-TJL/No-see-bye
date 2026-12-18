@@ -70,6 +70,7 @@ async function serve(req: NextRequest, ctx: Context, head: boolean) {
       else throw new HttpError(404, "暂无视频封面");
     }
     const isPreview = mediaKey !== asset.key;
+    const allowRevalidation = isPreview && entry?.visibility === "public" && !entry.deletedAt;
     const size = savedSize || await storage.size(mediaKey);
     if (!size) throw new HttpError(404, "文件已丢失，请联系站点主人");
     const headers = new Headers({
@@ -77,7 +78,7 @@ async function serve(req: NextRequest, ctx: Context, head: boolean) {
       "Content-Length": String(size),
       "X-File-Size": String(size),
       "Accept-Ranges": "bytes",
-      "Cache-Control": isPreview ? "private, no-cache, max-age=0, must-revalidate" : "private, no-store",
+      "Cache-Control": allowRevalidation ? "private, no-cache, max-age=0, must-revalidate" : "private, no-store",
       Vary: "Cookie",
       "X-Content-Type-Options": "nosniff",
       "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(isPreview ? "preview.webp" : asset.filename)}`,
@@ -86,7 +87,7 @@ async function serve(req: NextRequest, ctx: Context, head: boolean) {
       const etag = '"' + createHash("sha256").update(mediaKey + ":" + size).digest("hex") + '"';
       headers.set("ETag", etag);
       // Authentication and current visibility are checked above, even for a cached image.
-      if (!req.headers.has("range") && req.headers.get("if-none-match")?.split(",").some(value => value.trim().replace(/^W\//, "") === etag || value.trim() === "*")) {
+      if (allowRevalidation && !req.headers.has("range") && req.headers.get("if-none-match")?.split(",").some(value => value.trim().replace(/^W\//, "") === etag || value.trim() === "*")) {
         headers.delete("Content-Length");
         return new NextResponse(null, { status: 304, headers });
       }

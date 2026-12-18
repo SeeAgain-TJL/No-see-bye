@@ -213,7 +213,7 @@ export function MemoryDetail({
           {showEngagement && <PublicEntryActions id={id} value={memory.engagement} onChange={updateEngagement} />}
         </div>
       </article>
-      {showEngagement && <PublicCommentsPanel key={requestKey} id={id} onChange={updateEngagement} />}
+      {showEngagement && <PublicCommentsPanel key={requestKey} id={id} initialPage={memory.commentPage} onChange={updateEngagement} />}
       {deleting && (
         <DeleteDialog
           memory={memory}
