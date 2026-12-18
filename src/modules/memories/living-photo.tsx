@@ -52,7 +52,8 @@ export function LivingPhoto({ theme, paused = false, immersive = false }: { them
       } else show();
     };
     const intersection = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
-    intersection.observe(video);
+    // The video itself is display:none during reduced motion. Observe the stable photo surface.
+    intersection.observe(video.parentElement ?? video);
     video.addEventListener("playing", reveal);
     video.addEventListener("error", hide);
     reduced.addEventListener("change", sync);
