@@ -24,25 +24,29 @@ export function PublicEntryActions({ id, value = emptyEngagement, onChange, comp
     } catch (error) { notify((error as Error).message); }
     finally { setPending(null); }
   }
-  const likeLabel = user ? (value.liked ? "取消点赞" : "点赞") : "登录后点赞";
-  const accessibleLabel = compact ? likeLabel : `${likeLabel}，${value.likes} 个赞`;
-  const like = <><Icon name="heart" size={17} />{!compact && <span>{value.likes}</span>}</>;
+  // Keep the confirmed value in the parent; a failed request simply drops the pending change.
+  const liked = pending === "like" ? !value.liked : value.liked;
+  const saved = pending === "save" ? !value.saved : value.saved;
+  const likes = Math.max(0, value.likes + Number(liked) - Number(value.liked));
+  const likeLabel = user ? (liked ? "取消点赞" : "点赞") : "登录后点赞";
+  const accessibleLabel = compact ? likeLabel : `${likeLabel}，${likes} 个赞`;
+  const like = <><Icon name="heart" size={17} />{!compact && <span>{likes}</span>}</>;
   const likeControl = user
-    ? <button type="button" aria-pressed={value.liked} aria-label={accessibleLabel} aria-disabled={!!pending} onClick={() => react("like", !value.liked)}>{like}</button>
+    ? <button type="button" aria-pressed={liked} aria-label={accessibleLabel} aria-disabled={!!pending} onClick={() => react("like", !liked)}>{like}</button>
     : <Link href="/login" aria-label={accessibleLabel}>{like}</Link>;
   if (compact) return <span className="card-like">{likeControl}</span>;
-  const save = <><Icon name="bookmark" size={17} /><span>{value.saved ? "已收藏" : "收藏"}</span></>;
+  const save = <><Icon name="bookmark" size={17} /><span>{saved ? "已收藏" : "收藏"}</span></>;
   return <div className="public-entry-actions" role="group" aria-label="公开日常互动">
     <Link href="#comments" aria-label={value.comments ? `评论，${value.comments} 条` : "评论"}><Icon name="comment" size={17} /><span>{value.comments || "评论"}</span></Link>
     {likeControl}
-    {user ? <button type="button" aria-pressed={value.saved} aria-label={value.saved ? "取消收藏" : "收藏"} aria-disabled={!!pending} onClick={() => react("save", !value.saved)}>{save}</button>
+    {user ? <button type="button" aria-pressed={saved} aria-label={saved ? "取消收藏" : "收藏"} aria-disabled={!!pending} onClick={() => react("save", !saved)}>{save}</button>
       : <Link href="/login" aria-label="登录后收藏">{save}</Link>}
   </div>;
 }
 
-export function PublicCommentsPanel({ id, onChange }: { id: string; onChange: (value: PublicEngagement) => void }) {
+export function PublicCommentsPanel({ id, initialPage, onChange }: { id: string; initialPage?: PublicComments; onChange: (value: PublicEngagement) => void }) {
   const { user } = useApp();
-  const [page, setPage] = useState<PublicComments | null>(null);
+  const [page, setPage] = useState<PublicComments | null>(initialPage ?? null);
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -50,11 +54,12 @@ export function PublicCommentsPanel({ id, onChange }: { id: string; onChange: (v
   const [error, setError] = useState("");
   const endpoint = `/api/memories/${id}/engagement`;
   useEffect(() => {
+    if (initialPage) return;
     const abort = new AbortController();
     api<PublicComments>(endpoint, { signal: abort.signal }).then(setPage)
       .catch(error => { if (!abort.signal.aborted) setError(error.message); });
     return () => abort.abort();
-  }, [endpoint, retry]);
+  }, [endpoint, initialPage, retry]);
   useEffect(() => {
     if (location.hash === "#comments") document.getElementById("comments")?.scrollIntoView();
   }, []);

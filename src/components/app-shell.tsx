@@ -1,4 +1,5 @@
 'use client';
+import { clearTabDrafts } from "@/lib/tab-drafts";
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -20,7 +21,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
   const active = path === '/' ? 'home' : path.startsWith('/admin') ? 'admin' : path === '/settings' ? 'settings' : path.includes('trash') ? 'trash' : path === '/memories/new' ? 'new' : path.startsWith('/memories') ? (publicScope ? 'discover' : 'memories') : '';
   const linkClass = (key: string) => 'nav-link' + (active === key ? ' active' : '');
   async function logout() {
-    try { await api('/api/auth/logout', { method: 'POST' }); await refresh(); router.push('/'); notify('已安全退出'); } catch (error) { notify((error as Error).message); }
+    try { await api('/api/auth/logout', { method: 'POST' }); if (user) clearTabDrafts(user.id); await refresh(); router.push('/'); notify('已安全退出'); } catch (error) { notify((error as Error).message); }
   }
   return <div className='app-shell'>
     <ImmersiveMotion />

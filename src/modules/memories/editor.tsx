@@ -1,4 +1,6 @@
 "use client";
+
+import { discardDraft, readDraft, writeDraft } from "@/lib/tab-drafts";
 /* eslint-disable @next/next/no-img-element -- Blob previews remain local until upload. */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -74,10 +76,10 @@ export function MemoryEditor({ memory }: { memory?: Memory }) {
   useEffect(() => {
     Promise.resolve().then(() => {
       try {
-        const stored = localStorage.getItem(key);
+        const stored = readDraft(key);
         if (stored) setDraft(JSON.parse(stored));
       } catch {
-        setDraftState("无法读取浏览器草稿");
+        setDraftState("无法读取草稿");
       }
     });
     const urls = blobs.current;
@@ -92,8 +94,8 @@ export function MemoryEditor({ memory }: { memory?: Memory }) {
     if (!dirty || busy || savedRef.current) return;
     const timer = setTimeout(() => {
       try {
-        localStorage.setItem(key, JSON.stringify(fields));
-        setDraftState("草稿已保存");
+        writeDraft(key, JSON.stringify(fields));
+        setDraftState("草稿仅在当前标签页暂存，关闭或退出登录后清除");
       } catch {
         setDraftState("浏览器空间不足，草稿暂未保存");
       }
@@ -320,7 +322,7 @@ export function MemoryEditor({ memory }: { memory?: Memory }) {
       );
       savedRef.current = true;
       try {
-        localStorage.removeItem(key);
+        discardDraft(key);
       } catch {
         /* Saved record is authoritative. */
       }
@@ -383,7 +385,7 @@ export function MemoryEditor({ memory }: { memory?: Memory }) {
             className="icon-button"
             aria-label="忽略草稿"
             onClick={() => {
-              localStorage.removeItem(key);
+              discardDraft(key);
               setDraft(null);
             }}
           >
@@ -680,7 +682,7 @@ export function MemoryEditor({ memory }: { memory?: Memory }) {
               </button>
             )}
             <span className="tiny muted">
-              {draftState || "文字草稿会自动保存在此浏览器"}
+              {draftState || "草稿仅在当前标签页暂存，关闭或退出登录后清除"}
             </span>
 
           </div>

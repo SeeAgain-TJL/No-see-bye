@@ -365,9 +365,9 @@ try {
   const thumbnailEtag = thumb.headers.get("etag");
   assert(thumbnailEtag);
   const cachedThumbnail = await fetch(base + asset.thumbnailUrl, { headers: { Cookie: a.cookie, "If-None-Match": thumbnailEtag } });
-  assert.equal(cachedThumbnail.status, 304);
-  assert.equal((await cachedThumbnail.arrayBuffer()).byteLength, 0);
-  assert.match(cachedThumbnail.headers.get("cache-control"), /private.*no-cache.*must-revalidate/);
+  assert.equal(cachedThumbnail.status, 200);
+  assert((await cachedThumbnail.arrayBuffer()).byteLength > 0);
+  assert.equal(cachedThumbnail.headers.get("cache-control"), "private, no-store");
   passed++;
 
   // More missing originals than the conversion concurrency limit must fail
@@ -402,13 +402,14 @@ try {
   assert.equal(afterDisplay.filter(file => !beforeDisplay.includes(file)).length, 1, "Concurrent viewers must share one derivative");
   const displayEtag = firstDisplays[0].headers.get("etag");
   assert(displayEtag);
-  assert.match(firstDisplays[0].headers.get("cache-control"), /private.*no-cache.*must-revalidate/);
+  assert.equal(firstDisplays[0].headers.get("cache-control"), "private, no-store");
   assert(firstDisplays[0].headers.get("vary").split(",").some(value => value.trim() === "Cookie"));
   const cached = await fetch(base + displayUrl, { headers: { Cookie: a.cookie, "If-None-Match": displayEtag } });
-  assert.equal(cached.status, 304);
-  assert.equal((await cached.arrayBuffer()).byteLength, 0);
+  assert.equal(cached.status, 200);
+  assert.deepEqual(Buffer.from(await cached.arrayBuffer()), displayBuffers[0]);
   const cachedWeak = await fetch(base + displayUrl, { headers: { Cookie: a.cookie, "If-None-Match": 'W/' + displayEtag } });
-  assert.equal(cachedWeak.status, 304);
+  assert.equal(cachedWeak.status, 200);
+  await cachedWeak.arrayBuffer();
   const displayHead = await fetch(base + displayUrl, { method: "HEAD", headers: { Cookie: a.cookie } });
   assert.equal(displayHead.status, 200);
   assert.equal(Number(displayHead.headers.get("x-file-size")), displayBuffers[0].length);
@@ -569,6 +570,8 @@ try {
   assert.equal((await call(savedPath, { cookie: a.cookie })).data.items.length, 0);
   const visitorEntry = (await call("/api/memories?scope=public")).data.items[0];
   assert.deepEqual(visitorEntry.engagement, { ...liked, liked: false });
+  assert.equal(visitorEntry.commentPage, undefined);
+  assert.deepEqual((await call(`/api/memories/${memory.id}?scope=public`)).data.commentPage, { items: [], nextCursor: null });
   assert.equal(visitorEntry.pinned, false);
   await comment("     ", b.cookie, 400);
   await comment("x".repeat(501), b.cookie, 400);
@@ -577,7 +580,10 @@ try {
   assert(!("userId" in posted.comment));
   assert.deepEqual(posted.engagement, { ...liked, saved: true, comments: 1 });
   assert.deepEqual((await call(engagementPath)).data.items, [posted.comment]);
-  assert.deepEqual((await call(`/api/memories/${memory.id}?scope=public`, { cookie: b.cookie })).data.engagement, posted.engagement);
+  const withComments = (await call(`/api/memories/${memory.id}?scope=public`, { cookie: b.cookie })).data;
+  assert.deepEqual(withComments.engagement, posted.engagement);
+  assert.deepEqual(withComments.commentPage, (await call(`/api/memories/${memory.id}/engagement`)).data);
+  assert.equal(withComments.comments, undefined);
   assert.deepEqual((await react("like", false, b.cookie)).data, { likes: 0, liked: false, saved: true, comments: 1 });
   await react("save", false, b.cookie);
   assert.equal((await call(savedPath, { cookie: b.cookie })).data.items.length, 0);

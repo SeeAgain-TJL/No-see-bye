@@ -16,7 +16,7 @@ export function JournalCoverScene() {
   return <>
     <button type="button" className="journal-cover-photo" aria-label="打开日常封面照片" aria-haspopup="dialog" onClick={() => setOpen(true)}>
       <span className="journal-cover-film" aria-hidden="true">
-        <Image src={image.url} alt="" fill unoptimized fetchPriority="high" />
+        <Image src={`/visuals/films/${theme}-cover-v1.webp`} alt="" fill unoptimized fetchPriority="high" />
         <LivingPhoto theme={theme} paused={open} />
       </span>
     </button>

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/core/prisma";
 import { getUserFromRequest, optionalUser } from "@/core/auth";
 import { apiError, checkOrigin, HttpError, jsonBody } from "@/core/http";
-import { engagementDTO, engagementSelect, publicEntry } from "@/modules/memories/public-engagement.server";
+import { commentPage, engagementDTO, engagementSelect, firstComments, publicEntry } from "@/modules/memories/public-engagement.server";
 import {
   includeMemory,
   memoryDTO,
@@ -17,12 +17,15 @@ export async function GET(req: NextRequest, context: Context) {
     const publicOnly = req.nextUrl.searchParams.get("scope") === "public";
     const publicMemory = await prisma.entry.findUnique({
       where: { id, ...publicEntry },
-      include: { ...includeMemory, ...engagementSelect(session?.userId) },
+      include: { ...includeMemory, ...engagementSelect(session?.userId), comments: firstComments },
     });
     const headers = { "Cache-Control": "private, no-store" };
     if (publicMemory) {
-      const { reactions, _count, ...entry } = publicMemory;
-      return NextResponse.json({ ...memoryDTO(entry), engagement: engagementDTO({ reactions, _count }) }, { headers });
+      const { reactions, _count, comments, ...entry } = publicMemory;
+      return NextResponse.json({
+        ...memoryDTO(entry), engagement: engagementDTO({ reactions, _count }),
+        commentPage: commentPage(comments),
+      }, { headers });
     }
     if (publicOnly || !session) throw new HttpError(404, "这段记忆不存在，或尚未公开");
     const entry = await prisma.entry.findUnique({
