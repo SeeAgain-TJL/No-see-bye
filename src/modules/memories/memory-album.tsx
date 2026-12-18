@@ -6,16 +6,42 @@ import { ThemeMotif } from '@/components/theme-motif';
 import { DecodedImage } from '@/components/decoded-image';
 import { dateText } from '@/lib/client';
 import { galleryPhotos, type GalleryPhoto } from '@/lib/photo-gallery';
-import { MediaViewer, previewUrl } from './media';
+import { MediaViewer, displayUrl, previewUrl } from './media';
 import type { MemoryList } from './types';
 
 const PHOTO_HOLD_MS = 2000;
 const PHOTO_TRANSITION_MS = 1100;
 
+/** Fetch only when the selected print stays on screen and its preview lacks physical pixels. */
+function GalleryDetail({ source }: { source: string }) {
+  const host = useRef<HTMLSpanElement>(null);
+  const [upgrade, setUpgrade] = useState(false);
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    const connection = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection;
+    if (connection?.saveData || connection?.effectiveType?.endsWith('2g')) return;
+    let timer: number | undefined, visible = false;
+    function schedule() {
+      clearTimeout(timer);
+      if (visible && !document.hidden) timer = window.setTimeout(() => {
+        const preview = element?.parentElement?.querySelector('img');
+        if (preview && Math.max(preview.clientWidth, preview.clientHeight) * devicePixelRatio > Math.max(preview.naturalWidth,preview.naturalHeight)) setUpgrade(true);
+      }, 700);
+    }
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); }, {threshold: .5});
+    observer.observe(element);
+    document.addEventListener('visibilitychange', schedule);
+    return () => { clearTimeout(timer); observer.disconnect(); document.removeEventListener('visibilitychange', schedule); };
+  }, []);
+  return <span ref={host} className="gallery-detail-layer" aria-hidden="true">{upgrade && <DecodedImage src={source} alt="" fetchPriority="low" />}</span>;
+}
+
 function PhotoGallery({ photos }: { photos: GalleryPhoto[] }) {
   const [index, setIndex] = useState(0);
   const [ratios, setRatios] = useState<Record<string, number>>({});
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
+  const [unavailable, setUnavailable] = useState<Record<string, boolean>>({});
   const [playing, setPlaying] = useState(() => photos.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [hidden, setHidden] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -34,6 +60,9 @@ function PhotoGallery({ photos }: { photos: GalleryPhoto[] }) {
   const titleId = useId();
   const selected = photos[index];
   const advancing = playing && !hidden && !hovered && !transitioning && viewing === null && Boolean(loaded[selected.asset.id]) && photos.length > 1;
+  let nextIndex = (index + 1) % photos.length;
+  while (nextIndex !== index && unavailable[photos[nextIndex].asset.id]) nextIndex = (nextIndex + 1) % photos.length;
+  const nextDecoded = nextIndex !== index && !!loaded[photos[nextIndex].asset.id];
   const reelPhotos = photos.length > 1 ? [...photos, ...photos, ...photos] : photos;
   const ratio = (photo: GalleryPhoto) => {
     const value = ratios[photo.asset.id] || (photo.asset.width && photo.asset.height ? photo.asset.width / photo.asset.height : 1.5);
@@ -101,10 +130,10 @@ function PhotoGallery({ photos }: { photos: GalleryPhoto[] }) {
     return () => document.removeEventListener('visibilitychange', changed);
   }, [choose]);
   useEffect(() => {
-    if (!advancing) return;
-    const timer = window.setTimeout(() => choose(index + 1), PHOTO_HOLD_MS);
+    if (!advancing || !nextDecoded) return;
+    const timer = window.setTimeout(() => choose(nextIndex), PHOTO_HOLD_MS);
     return () => clearTimeout(timer);
-  }, [advancing, index, choose]);
+  }, [advancing, nextIndex, nextDecoded, choose]);
   function observeScroll() {
     if (scrollFrame.current) return;
     scrollFrame.current = requestAnimationFrame(() => {
@@ -165,8 +194,10 @@ function PhotoGallery({ photos }: { photos: GalleryPhoto[] }) {
             aria-label={(i === index ? '放大' : '翻到') + dateText(photo.memory.happenedAt) + '的照片，第' + (i + 1) + '张'} aria-pressed={i === index}
             onDragStart={e => e.preventDefault()} onClick={e => { if (e.detail !== 0 && dragged.current) return; if (i === index) { setPlaying(false); setViewing(i); } else choose(i); }}>
             <DecodedImage src={previewUrl(photo.asset)} alt={photo.memory.title || '日常照片'} loading={(!mirror && i < 3) || position === photos.length - 1 ? 'eager' : 'lazy'} fetchPriority={!mirror && i === 0 ? 'high' : 'auto'} draggable={false} width={photo.asset.width || undefined} height={photo.asset.height || undefined}
+              onFailure={() => setUnavailable(previous => previous[photo.asset.id] ? previous : { ...previous, [photo.asset.id]: true })}
               onReady={() => setLoaded(previous => previous[photo.asset.id] ? previous : { ...previous, [photo.asset.id]: true })}
               onDimensions={({ width, height }) => { if (width > 0 && height > 0) setRatios(previous => previous[photo.asset.id] === width / height ? previous : { ...previous, [photo.asset.id]: width / height }); }} />
+            {i === index && loaded[photo.asset.id] && (!playing || hovered || photos.length === 1) && viewing === null && <GalleryDetail source={displayUrl(photo.asset)} />}
             <span className='gallery-print-index' aria-hidden='true'>{String(i + 1).padStart(2, '0')}<i /></span>
           </button>; })}
         </div>

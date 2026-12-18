@@ -83,7 +83,7 @@ try {
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const h=await hero.boundingBox(), a=await art.boundingBox();
       assert(Math.abs(a.x-h.x)<1 && Math.abs(a.width-h.width)<1 && Math.abs(a.height-h.height)<1,`no duplicated side panels on the home cover: ${JSON.stringify({width,h,a})}`);
-      assert.deepEqual(await art.evaluate(el=>[getComputedStyle(el).backgroundSize,getComputedStyle(el).filter,getComputedStyle(el).maskImage]),['cover','none','none']);
+      assert.deepEqual(await art.locator(".cover-poster").evaluate(el=>[getComputedStyle(el).backgroundSize,getComputedStyle(el).filter,getComputedStyle(el).maskImage]),['cover','none','none']);
       const opener=page.locator('.opening-photo-surface');
       await opener.dblclick({position:{x:16,y:16}});
       const cover=page.locator('dialog.cover-photo-viewer[open]'); await cover.waitFor();

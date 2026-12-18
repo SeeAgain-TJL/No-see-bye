@@ -7,6 +7,7 @@ import { Icon } from '@/components/icons';
 import { useActiveTheme } from '@/components/theme-provider';
 import { themeNames, themes } from '@/lib/themes';
 import { useCoverGesture } from './cover-gesture';
+import { CoverPoster } from './cover-poster';
 import { LivingPhoto } from './living-photo';
 import { MediaViewer } from './media';
 import { sceneImages } from './scene-photography';
@@ -25,7 +26,7 @@ function GuestOpening({ allowMotion }: { allowMotion: boolean }) {
   return <>
     <section key={theme} className='cinematic-opening' aria-labelledby='hero-title'>
       <div className='cinematic-camera-track'>
-        <div className='cinematic-opening-art' aria-hidden='true'><LivingPhoto theme={theme} paused={!allowMotion || view !== null} /></div>
+        <div className='cinematic-opening-art' aria-hidden='true'><CoverPoster theme={theme} /><LivingPhoto theme={theme} paused={!allowMotion || view !== null} /></div>
         <button type='button' className='opening-photo-surface' aria-label={`打开${scene.label}摄影，可缩放`} aria-haspopup='dialog' title='双击查看照片' {...gesture} />
       </div>
       <div className='cinematic-opening-copy'>

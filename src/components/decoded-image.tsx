@@ -43,7 +43,7 @@ function ImageFrame({ className = "", onReady, onFailure, onDimensions, alt = ""
     };
   }, []);
   return <span className={"decoded-image " + className} data-state={state} aria-busy={state === "loading"}>
-    <img {...props} ref={image} alt={alt} decoding="async" />
+    <img {...props} style={{ ...props.style, visibility: state === "ready" ? "visible" : "hidden" }} ref={image} alt={alt} decoding="async" />
     {state === "loading" && <span className="image-placeholder" aria-hidden="true"><span /></span>}
     {state === "error" && <span className="image-unavailable" role="status">预览暂不可用</span>}
   </span>;
