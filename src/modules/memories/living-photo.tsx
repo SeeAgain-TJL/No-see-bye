@@ -33,7 +33,8 @@ export function LivingPhoto({ theme, paused = false, immersive = false }: { them
       if (!video.hasAttribute("src")) {
         const constrained = connection?.effectiveType === "3g" || (connection?.downlink ?? Infinity) <= 3.5;
         const pixels = Math.min(video.clientWidth, video.clientHeight * 16 / 9) * devicePixelRatio;
-        const suffix = !immersive || constrained ? "-cover-v1" : pixels > 1920 ? "-uhd" : "";
+        const autoplay = matchMedia("(max-width: 640px)").matches ? "-mobile-v1" : "-cover-v1";
+        const suffix = !immersive ? autoplay : constrained ? "-cover-v1" : pixels > 1920 ? "-uhd" : "";
         video.src = `/visuals/films/${theme}${suffix}.mp4`;
         generation++;
       }

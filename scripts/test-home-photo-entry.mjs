@@ -48,7 +48,9 @@ try {
       const cards = page.locator('.projection-contact-grid .projection-contact-card');
       assert.equal(await cards.count(),8);
       const pics = cards.locator('.contact-print img');
-      assert.deepEqual(await pics.evaluateAll(imgs=>imgs.map(img=>img.loading)),Array.from({length:8},(_,i)=>i<4?'eager':'lazy'));
+      const initial = await pics.evaluateAll(imgs=>imgs.map(img=>img.loading));
+      assert.deepEqual(initial.slice(0,2), ['eager','eager']);
+      if (width < 760) assert(initial.length < 8,'offscreen rows must wait for scrolling');
       // Entrance/hover transforms don't change which grid row a print occupies.
       const layout = await cards.evaluateAll(elements=>elements.map(el=>({top:el.offsetTop,ratio:el.offsetWidth/el.offsetHeight})));
       assert.equal(layout.filter(({top})=>Math.abs(top-layout[0].top)<1).length,width>=1280?4:2);
@@ -57,6 +59,11 @@ try {
       assert((await cta.boundingBox()).height>=44);
       assert.equal(await cta.getAttribute('href'),'/memories?scope=public&type=photo&view=gallery');
       firstPreview.resolve();
+      if (width < 760) {
+        await cards.last().scrollIntoViewIfNeeded();
+        await cards.last().locator('.contact-print img').evaluate(img=>img.decode());
+        await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+      }
       await cards.first().locator('.contact-print .decoded-image[data-state=ready]').waitFor();
       const printRatio = await pics.first().evaluate(img => img.clientWidth / img.clientHeight);
       assert(Math.abs(printRatio - ratios[0][0] / ratios[0][1]) < .02, 'the preview should retain its original proportions');

@@ -48,6 +48,8 @@ try {
         const header=page.locator('header.journal-masthead');
         await header.getByRole('heading',{name:scope==='mine'?'我的日常':'发现日常'}).waitFor();
         const image=header.locator('.journal-cover-film img'); await image.evaluate(img=>img.decode());
+        const poster = await image.evaluate(img=>new URL(img.currentSrc).pathname);
+        assert(poster.endsWith(width<=640?'-mobile-v1.webp':'-cover-v1.webp'), 'responsive cover poster: '+poster);
         const frame=await header.boundingBox(), film=await image.boundingBox();
         assert(frame.height>=200 && frame.height<=400 && (width < 1500 || frame.width>1300), JSON.stringify(frame));
         assert(Math.abs(film.x-frame.x)<1 && Math.abs(film.width-frame.width)<1 && Math.abs(film.height-frame.height)<1, 'the still must fill the whole cover');

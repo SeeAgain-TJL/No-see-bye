@@ -21,7 +21,7 @@ function JournalMasthead({ publicScope = false, children, guest = false }: {
       {guest && <p>登录后查看自己的照片和记录。</p>}
       <div className="journal-masthead-actions">{children}</div>
     </div>
-    <Link className="journal-scope-switch" href={publicScope ? "/memories" : "/memories?scope=public"}>
+    <Link prefetch={false} className="journal-scope-switch" href={publicScope ? "/memories" : "/memories?scope=public"}>
       <Icon name={publicScope ? "book" : "globe"} size={15} />{publicScope ? "我的日常" : "发现日常"}<Icon name="arrow" size={14} />
     </Link>
   </header>;
@@ -29,7 +29,7 @@ function JournalMasthead({ publicScope = false, children, guest = false }: {
 
 export function JournalPrivateGate() {
   return <JournalMasthead guest>
-    <Link className="journal-main-action" href="/login">登录<Icon name="arrow" size={16} /></Link>
+    <Link prefetch={false} className="journal-main-action" href="/login">登录<Icon name="arrow" size={16} /></Link>
   </JournalMasthead>;
 }
 
@@ -46,7 +46,7 @@ export function JournalAtmosphere({ items, publicScope, ownerId, month, type, ac
   return <>
     <JournalMasthead publicScope={publicScope}>
       {publicScope ? <button className="journal-main-action" type="button" disabled={!items.length} aria-label="从当前列表随机打开一条公开日常" onClick={() => { const memory = items[Math.floor(Math.random() * items.length)]; if (memory) router.push(memoryHref(memory.id, true)); }}><Icon name="spark" size={16} />随机浏览</button>
-        : <Link className="journal-main-action" href="/memories/new"><Icon name="plus" size={16} />记录日常</Link>}
+        : <Link prefetch={false} className="journal-main-action" href="/memories/new"><Icon name="plus" size={16} />记录日常</Link>}
       <button ref={trigger} type="button" className="journal-month-action" aria-expanded={expanded} aria-controls={navigatorId} onClick={() => setExpanded(value => !value)}><Icon name="calendar" size={16} />按月浏览</button>
     </JournalMasthead>
     <JournalNavigator id={navigatorId} expanded={expanded} onClose={close} publicScope={publicScope} ownerId={ownerId} revision={revision} items={items} month={month} type={type} activeFilters={activeFilters} onBrowse={onBrowse} />

@@ -20,7 +20,13 @@ const excludePrivateFiles = (source) => {
     !/\.(db|sqlite)(-|$)/i.test(name);
 };
 await cp(standalone, release, { recursive: true, dereference: true, filter: excludePrivateFiles });
-await cp(path.join(root, "public"), path.join(release, "public"), { recursive: true });
+const publicDir = path.join(root, "public");
+// The retired small videos are still source assets, not runtime variants.
+const retiredFilms = new Set(["forest", "grassland", "iceberg", "ocean", "rift"].map(theme =>
+  path.join(publicDir, "visuals", "films", theme + "-small.mp4")));
+await cp(publicDir, path.join(release, "public"), {
+  recursive: true, filter: source => !retiredFilms.has(source),
+});
 await cp(path.join(root, ".next", "static"), path.join(release, ".next", "static"), { recursive: true });
 // Maintenance scripts are not Next routes and therefore need explicit dependencies.
 for (const moduleName of ["@next/env", "@prisma/client", ".prisma/client", "bcryptjs"])

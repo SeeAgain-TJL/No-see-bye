@@ -8,7 +8,7 @@ const config: NextConfig = {
   async headers() {
     return [
       {
-        source: "/visuals/films/:theme([a-z]+)-cover-v1.:ext(mp4|webp)",
+        source: "/visuals/films/:theme([a-z]+)-:size(cover|mobile)-v1.:ext(mp4|webp)",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
