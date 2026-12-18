@@ -46,4 +46,4 @@ try {
   console.log(`PASS ${width}px: complete inline frame during split transfer, viewer preview retained on ${mobile?'failure':'HD reveal'}, actual video ${await v.evaluate(e=>e.videoWidth+'x'+e.videoHeight)}`);
   await ctx.close(); releases.clear();
  }
-} finally {for(const g of releases.values())g.resolve(false);await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r)); await app.close();}
+} catch(error) {console.error(error);process.exitCode=1;} finally {for(const g of releases.values())g.resolve(false);await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r)); await app.close();}
