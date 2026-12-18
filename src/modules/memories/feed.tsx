@@ -160,7 +160,7 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
         </div>
         {trash && user && <EmptyTrash onDone={() => setRefreshKey(v => v + 1)} />}
         {!trash && (
-          <Link className="button" href="/memories/new">
+          <Link prefetch={false} className="button" href="/memories/new">
             <Icon name="plus" size={18} />
             续写此刻
           </Link>
@@ -170,7 +170,7 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
         <div className="empty-state">
           <Icon name="lock" size={32} />
           <h2>回收站只属于你</h2>
-          <Link className="button" href="/login">
+          <Link prefetch={false} className="button" href="/login">
             登录后查看
           </Link>
         </div>
@@ -297,7 +297,7 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
               router.push((trash ? '/memories/trash' : '/memories') + '?' + next.toString(), { scroll: false });
             }} />
             {activeFilters && (
-              <Link
+              <Link prefetch={false}
                 className="text-link small feed-reset"
                 title="清除筛选"
                 aria-label="清除筛选"
@@ -319,7 +319,7 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
                 再试一次
               </button>
               {!user && (
-                <Link className="text-link" href="/login">
+                <Link prefetch={false} className="text-link" href="/login">
                   登录
                 </Link>
               )}
@@ -343,7 +343,7 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
               </h2>
 
               {!trash && (
-                <Link className="button" href={resetPublicFilter ? '/memories?scope=public' : user ? '/memories/new' : '/register'} aria-label={resetPublicFilter ? '清除筛选，查看全部公开日常' : user ? '创建日常' : '注册账户并记录日常'}>
+                <Link prefetch={false} className="button" href={resetPublicFilter ? '/memories?scope=public' : user ? '/memories/new' : '/register'} aria-label={resetPublicFilter ? '清除筛选，查看全部公开日常' : user ? '创建日常' : '注册账户并记录日常'}>
                   <Icon name={resetPublicFilter ? 'globe' : 'plus'} size={17} />
                   {resetPublicFilter ? '清除筛选' : user ? '记录日常' : '注册'}
                 </Link>
@@ -361,7 +361,7 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
                 const firstAsset = m.assets[0];
                 if (view === 'grid' && scope !== 'trash' && firstAsset?.mime.startsWith('image/')) {
                   return <div key={m.id} id={'journal-entry-' + m.id} className={`memory-wrapper discovery-print-wrapper${publicScope ? ' public-print-wrapper' : ''}`} tabIndex={-1}>
-                    <CollectionCard photo={{ memory: m, asset: firstAsset }} index={i} journal={scope} publicScope={publicScope} onOpen={() => setViewing(m)}
+                    <CollectionCard photo={{ memory: m, asset: firstAsset }} index={i} priority={i < 2} journal={scope} publicScope={publicScope} onOpen={() => setViewing(m)}
                       actions={publicScope ? cardLike : manage && menu(true)}
                     />
                   </div>;
@@ -388,11 +388,11 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
                       className={`memory-card motion-surface ${m.assets.length ? "has-media" : "text-memory"}${m.title || m.content || m.tags.length ? ' has-copy' : ''}${m.title || m.content ? ' has-authored-copy' : ''}`}
                       data-motion-surface=""
                     >
-                      {view === 'grid' && <Link className="memory-card-detail" href={href} aria-label={'打开日常：' + (m.title || dateText(m.happenedAt))} />}
+                      {view === 'grid' && <Link prefetch={false} className="memory-card-detail" href={href} aria-label={'打开日常：' + (m.title || dateText(m.happenedAt))} />}
                       <span className="journal-card-mark" aria-hidden="true"><ThemeMotif /></span>
                       <span className="motion-spotlight" aria-hidden="true" />
                       <div className="memory-card-top">
-                        {publicScope ? <Link className='discovery-card-byline' href={href}><span className='discovery-author-initial' aria-hidden='true'>{Array.from(m.user.displayName || m.user.username)[0]}</span><span><strong>{m.user.displayName || m.user.username}</strong><time dateTime={m.happenedAt}>{dateText(m.happenedAt, { month: 'short', day: 'numeric' })}</time></span></Link> : <Link
+                        {publicScope ? <Link prefetch={false} className='discovery-card-byline' href={href}><span className='discovery-author-initial' aria-hidden='true'>{Array.from(m.user.displayName || m.user.username)[0]}</span><span><strong>{m.user.displayName || m.user.username}</strong><time dateTime={m.happenedAt}>{dateText(m.happenedAt, { month: 'short', day: 'numeric' })}</time></span></Link> : <Link prefetch={false}
                           className="memory-date"
                           href={`/memories/${m.id}`}
                         >
@@ -427,7 +427,7 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
                         {view === 'grid' && m.assets.length > 0 && <span className="memory-card-imprint" aria-hidden="true"><ThemeMotif /></span>}
                         <MediaGrid assets={m.assets} compact echo={trash && view === 'grid'} entry={!trash ? { href, label: '阅读日常：' + (m.title || dateText(m.happenedAt)) } : undefined} />
                         <div className="memory-card-copy">
-                          {m.title && <Link className='memory-title' href={href}><h2>{m.title}</h2></Link>}
+                          {m.title && <Link prefetch={false} className='memory-title' href={href}><h2>{m.title}</h2></Link>}
                           {m.content && (
                             <p className="memory-excerpt">{m.content}</p>
                           )}
@@ -460,7 +460,7 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
                           )}
                         </span>
                         {manage ? actions : !publicScope && view !== 'grid' ? (
-                          <Link
+                          <Link prefetch={false}
                             href={`/memories/${m.id}`}
                             className="text-link small"
                           >

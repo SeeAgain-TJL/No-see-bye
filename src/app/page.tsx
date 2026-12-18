@@ -35,9 +35,9 @@ export default function Home() {
   const photos = useMemo(() => galleryPhotos(data?.items || [], 8), [data]);
   useEffect(() => {
     if (user || allowCoverMotion) return;
-    // Give the first print a head start over the large decorative video, but
+    // Give the first print a head start over the decorative video, but
     // keep the poster from staying static indefinitely if an image is slow.
-    const timer = window.setTimeout(() => setAllowCoverMotion(true), 2200);
+    const timer = window.setTimeout(() => setAllowCoverMotion(true), 900);
     return () => window.clearTimeout(timer);
   }, [user, allowCoverMotion]);
   const viewerIndex = viewing?.owner === owner ? photos.findIndex(photo => photo.asset.id === viewing.photo) : -1;
@@ -49,20 +49,20 @@ export default function Home() {
     <section className="projection-contact-sheet" aria-labelledby="collection-title">
       <header className="projection-contact-heading">
         <h2 id="collection-title">{user ? "近来拾光" : "人间片笺"}</h2>
-        <Link href={target} className="contact-gallery-link"><Icon name="image" size={17} /><span>查看照片</span><span className="contact-gallery-arrow"><Icon name="arrow" size={15} /></span></Link>
+        <Link prefetch={false} href={target} className="contact-gallery-link"><Icon name="image" size={17} /><span>查看照片</span><span className="contact-gallery-arrow"><Icon name="arrow" size={15} /></span></Link>
       </header>
       <div aria-busy={!current}>
         {current?.error ? <div className="home-error" role="alert">{current.error}<button onClick={reload}>重新加载</button></div>
           : !data ? <div className="projection-contact-grid contact-skeleton" role="status" aria-label="正在加载照片"><span /><span /><span /><span /></div>
           : photos.length ? <div className="projection-contact-grid">
-            {photos.map((photo, index) => <CollectionCard key={photo.asset.id} photo={photo} index={index} publicScope={!user} priority={index < 4}
+            {photos.map((photo, index) => <CollectionCard key={photo.asset.id} photo={photo} index={index} publicScope={!user} priority={index < 2}
               onSettled={!user && index === 0 && !allowCoverMotion ? () => setAllowCoverMotion(true) : undefined}
               onOpen={() => setViewing({ owner, photo: photo.asset.id })} />)}
           </div>
           : <div className="projection-empty">
             <Icon name="image" size={27} />
             <p>{user ? "这一卷，等第一束光。" : "这里还没有公开照片。"}</p>
-            <Link className="studio-text-link" href={user ? "/memories/new" : target}>{user ? "添加照片" : "浏览公开日常"}<Icon name="arrow" size={17} /></Link>
+            <Link prefetch={false} className="studio-text-link" href={user ? "/memories/new" : target}>{user ? "添加照片" : "浏览公开日常"}<Icon name="arrow" size={17} /></Link>
           </div>}
       </div>
     </section>

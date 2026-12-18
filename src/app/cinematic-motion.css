@@ -183,10 +183,9 @@
   --cinema-edge: #8da894;
   --cinema-light: #cfe6b4;
   --cinema-fill: #46785865;
-  --opening-wide: url('/visuals/films/forest.webp');
-  --opening-full: url('/visuals/films/forest-full.webp');
+  --opening-wide: url('/visuals/films/forest-cover-v1.webp');
+  --opening-mobile: url('/visuals/films/forest-mobile-v1.webp');
   --opening-thumb: url('/visuals/films/forest-preview.webp');
-  --opening-compact: url('/visuals/films/forest-small.webp');
   --opening-image: var(--opening-wide);
   --opening-position: 58%;
   --opening-optics: radial-gradient(ellipse at 78% 34%, #c3deac37, transparent 46%);
@@ -197,10 +196,9 @@
   --cinema-edge: #abb382;
   --cinema-light: #efe2a6;
   --cinema-fill: #8f8c4b63;
-  --opening-wide: url('/visuals/films/grassland.webp');
-  --opening-full: url('/visuals/films/grassland-full.webp');
+  --opening-wide: url('/visuals/films/grassland-cover-v1.webp');
+  --opening-mobile: url('/visuals/films/grassland-mobile-v1.webp');
   --opening-thumb: url('/visuals/films/grassland-preview.webp');
-  --opening-compact: url('/visuals/films/grassland-small.webp');
   --opening-image: var(--opening-wide);
   --opening-position: 63%;
   --opening-vertical: 70%;
@@ -211,10 +209,9 @@
   --cinema-edge: #8db6d3;
   --cinema-light: #c8eaff;
   --cinema-fill: #4a8cb16a;
-  --opening-wide: url('/visuals/films/iceberg.webp');
-  --opening-full: url('/visuals/films/iceberg-full.webp');
+  --opening-wide: url('/visuals/films/iceberg-cover-v1.webp');
+  --opening-mobile: url('/visuals/films/iceberg-mobile-v1.webp');
   --opening-thumb: url('/visuals/films/iceberg-preview.webp');
-  --opening-compact: url('/visuals/films/iceberg-small.webp');
   --opening-image: var(--opening-wide);
   --opening-position: 57%;
   --opening-vertical: 56%;
@@ -225,10 +222,9 @@
   --cinema-edge: #81b7c4;
   --cinema-light: #b1e7eb;
   --cinema-fill: #69b9c155;
-  --opening-wide: url('/visuals/films/ocean.webp');
-  --opening-full: url('/visuals/films/ocean-full.webp');
+  --opening-wide: url('/visuals/films/ocean-cover-v1.webp');
+  --opening-mobile: url('/visuals/films/ocean-mobile-v1.webp');
   --opening-thumb: url('/visuals/films/ocean-preview.webp');
-  --opening-compact: url('/visuals/films/ocean-small.webp');
   --opening-image: var(--opening-wide);
   --opening-position: 55%;
   --opening-optics: linear-gradient(160deg, transparent 54%, #84c7d837 74%, transparent 84%);
@@ -238,10 +234,9 @@
   --cinema-edge: #c69876;
   --cinema-light: #ffd0a3;
   --cinema-fill: #df9b7150;
-  --opening-wide: url('/visuals/films/rift.webp');
-  --opening-full: url('/visuals/films/rift-full.webp');
+  --opening-wide: url('/visuals/films/rift-cover-v1.webp');
+  --opening-mobile: url('/visuals/films/rift-mobile-v1.webp');
   --opening-thumb: url('/visuals/films/rift-preview.webp');
-  --opening-compact: url('/visuals/films/rift-small.webp');
   --opening-image: var(--opening-wide);
   --opening-position: 54%;
   --opening-vertical: 65%;
@@ -406,9 +401,11 @@
   .cinematic-opening * { transition: none; }
 }
 
-@media (min-width: 1921px), (min-width: 761px) and (min-resolution: 1.5dppx) {
-  :root, :root[data-theme] { --opening-image: var(--opening-full); }
-}
 @media (max-width: 760px), (max-width: 1000px) and (pointer: coarse) and (orientation: landscape) {
-  :root, :root[data-theme] { --opening-image: var(--opening-compact); --opening-position: 50%; --opening-vertical: 50%; }
+  :root, :root[data-theme] { --opening-position: 50%; --opening-vertical: 50%; }
+}
+
+/* Match the home and journal stills to the autoplay source, including on tall phones. */
+@media (max-width: 640px) {
+  :root, :root[data-theme] { --opening-image: var(--opening-mobile); }
 }
