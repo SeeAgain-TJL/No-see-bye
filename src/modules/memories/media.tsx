@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MediaAsset } from './types';
 import Link from 'next/link';
 import type { ThemeName } from '@/lib/themes';
+import { useNextPhoto } from './use-next-photo';
 import { LivingPhoto } from './living-photo';
 import { PrintFace } from './print-face';
 import { Icon } from '@/components/icons';
@@ -71,6 +72,9 @@ export function MediaViewer({ assets, initial, close, coverTheme }: { assets: Vi
   const [buffering, setBuffering] = useState(false);
   const asset = assets[index], isVideo = asset.mime.startsWith('video/');
 
+  const following = assets.length > 1 ? assets[(index + 1) % assets.length] : undefined;
+  const warm = useNextPhoto(following?.mime.startsWith('image/') ? displayUrl(following) : null, ready && !isVideo && !coverTheme);
+
   function update(next: Transform) {
     const box = stage.current;
     const fullImage = box?.querySelector<HTMLImageElement>('.immersive-image img');
@@ -87,6 +91,7 @@ export function MediaViewer({ assets, initial, close, coverTheme }: { assets: Vi
   }
   function choose(next: number) {
     const target = (next + assets.length) % assets.length; if (target === index) return;
+    warm.select(displayUrl(assets[target]));
     setIndex(target); update(resting); setReady(false); setPreviewReady(false); setFailed(false); setAttempt(0); setBuffering(false);
     pointers.current.clear(); gesture.current = null; pinch.current = null;
   }
@@ -165,7 +170,7 @@ export function MediaViewer({ assets, initial, close, coverTheme }: { assets: Vi
       onDragStart={e => e.preventDefault()}>
       {!isVideo && <DecodedImage key={asset.id + ':preview'} className='immersive-preview' src={previewUrl(asset)} alt='' aria-hidden='true' fetchPriority='high' style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }} onReady={() => setPreviewReady(true)} />}
       {isVideo ? <video key={asset.id + ':' + attempt} src={asset.url} poster={asset.thumbnailUrl || undefined} controls autoPlay playsInline preload='auto' onWaiting={() => setBuffering(true)} onPlaying={() => setBuffering(false)} onCanPlay={() => setBuffering(false)} onError={() => { setFailed(true); setBuffering(false); }} />
-        : <DecodedImage key={asset.id + ':' + attempt} className='immersive-image' src={attempt ? addQuery(source, 'retry=' + attempt) : source} alt={asset.alt || '日常照片'} fetchPriority='auto' style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }} onReady={() => { setReady(true); setFailed(false); }} onFailure={() => setFailed(true)} />}
+        : <DecodedImage key={asset.id + ':' + attempt} className='immersive-image' src={attempt ? addQuery(source, 'retry=' + attempt) : warm.shown?.source === source ? warm.shown.blob : source} alt={asset.alt || '日常照片'} fetchPriority='auto' style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }} onReady={() => { setReady(true); setFailed(false); }} onFailure={() => setFailed(true)} />}
       {coverTheme && <div className="immersive-film" aria-hidden="true" style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }}><LivingPhoto theme={coverTheme} immersive /></div>}
       {failed ? <div className='immersive-status' role='alert'><span>{isVideo ? '暂时无法播放' : previewReady ? '清晰画面暂未加载，正在显示预览' : '图片加载失败'}</span><button type='button' onClick={() => { setAttempt(v => v + 1); setFailed(false); setReady(false); }}>重试</button></div> : ((!isVideo && !ready && !previewReady) || buffering) ? <span className='immersive-loader' role='status' aria-label='加载中' /> : !isVideo && !ready && previewReady ? <span className='immersive-refining' role='status'>正在加载清晰画面…</span> : null}
     </div>

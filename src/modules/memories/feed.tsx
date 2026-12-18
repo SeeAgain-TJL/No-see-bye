@@ -51,16 +51,17 @@ export function MemoryFeed({ trash = false }: { trash?: boolean }) {
   query.delete("view");
   const url = `/api/memories?${query.toString()}`;
   const key = `${url}:${user?.id || "guest"}:${refreshKey}`;
+  const waitForSession = (scope !== 'public' || savedOnly) && loading;
   useEffect(() => {
-    if (loading || (scope !== 'public' && !user)) return;
+    if (waitForSession || (scope !== 'public' && !user)) return;
     const abort = new AbortController();
     api<MemoryList>(url, { signal: abort.signal })
-      .then((data) => setResult({ key, data }))
+      .then((data) => { if (!abort.signal.aborted) setResult({ key, data }); })
       .catch((e) => {
         if (!abort.signal.aborted) setResult({ key, error: e.message });
       });
     return () => abort.abort();
-  }, [key, url, loading, user, scope]);
+  }, [key, url, waitForSession, user, scope]);
   const current = result?.key === key ? result : null;
   const data = current?.data;
   function filter(name: string, value: string) {

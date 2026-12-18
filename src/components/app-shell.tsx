@@ -1,7 +1,7 @@
 'use client';
 import { clearTabDrafts } from "@/lib/tab-drafts";
 import Link from 'next/link';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from './providers';
 import { Icon } from './icons';
@@ -12,11 +12,8 @@ import { QuickSearch } from './quick-search';
 import { ThemeSwitcher } from './theme-provider';
 import { ImmersiveMotion } from './immersive-motion';
 export function AppShell({ children }: { children: React.ReactNode }) {
-  return <Suspense fallback={<div className='loading-panel'>加载中…</div>}><ShellContent>{children}</ShellContent></Suspense>;
-}
-function ShellContent({ children }: { children: React.ReactNode }) {
-  const path = usePathname(), params = useSearchParams(), router = useRouter();
-  const publicScope = params.get('scope') === 'public';
+  const path = usePathname(), router = useRouter();
+  const [publicScope, setPublicScope] = useState(false);
   const { user, loading, refresh, notify } = useApp();
   const active = path === '/' ? 'home' : path.startsWith('/admin') ? 'admin' : path === '/settings' ? 'settings' : path.includes('trash') ? 'trash' : path === '/memories/new' ? 'new' : path.startsWith('/memories') ? (publicScope ? 'discover' : 'memories') : '';
   const linkClass = (key: string) => 'nav-link' + (active === key ? ' active' : '');
@@ -24,6 +21,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
     try { await api('/api/auth/logout', { method: 'POST' }); if (user) clearTabDrafts(user.id); await refresh(); router.push('/'); notify('已安全退出'); } catch (error) { notify((error as Error).message); }
   }
   return <div className='app-shell'>
+    {path.startsWith('/memories') && <Suspense fallback={null}><JournalScope onChange={setPublicScope} /></Suspense>}
     <ImmersiveMotion />
     <aside className='sidebar'>
       <Link prefetch={false} href='/' className='brand'><BrandMark /><span>不说再见<small>NO SEE BYE</small></span></Link>
@@ -51,7 +49,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
           </> : <Link prefetch={false} className='button small-button' href='/login'>登录<Icon name='arrow' size={15} /></Link>}
         </div>
       </header>
-      <main id='main' className='main-content'>{children}</main>
+      <main id='main' className='main-content'>{path === '/' ? children : <Suspense fallback={<div className='loading-panel'>加载中…</div>}>{children}</Suspense>}</main>
     </div>
     <nav className='mobile-nav' aria-label='移动导航'>
       <Link prefetch={false} href='/' aria-current={active === 'home' ? 'page' : undefined}><Icon name='home' size={21} /><span>首页</span></Link>
@@ -61,4 +59,11 @@ function ShellContent({ children }: { children: React.ReactNode }) {
       <Link prefetch={false} href='/settings' aria-current={active === 'settings' ? 'page' : undefined}><Icon name='settings' size={21} /><span>我的</span></Link>
     </nav>
   </div>;
+}
+
+// Only the active journal tab depends on the query string; the shell and home cover can be sent in HTML.
+function JournalScope({ onChange }: { onChange: (value: boolean) => void }) {
+  const isPublic = useSearchParams().get('scope') === 'public';
+  useEffect(() => { onChange(isPublic); }, [isPublic, onChange]);
+  return null;
 }

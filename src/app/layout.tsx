@@ -45,6 +45,7 @@ const display = Bricolage_Grotesque({
   weight: ["400", "600", "700"],
   variable: "--font-display",
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
