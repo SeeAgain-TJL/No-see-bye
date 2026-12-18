@@ -1,7 +1,9 @@
 'use client';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { whenQuiet } from '@/lib/idle-transfer';
 import { BrandMark } from '@/components/brand-mark';
 import { Icon } from '@/components/icons';
 import { useActiveTheme } from '@/components/theme-provider';
@@ -20,6 +22,11 @@ const PostcardStudio = dynamic(() => import('./postcard-studio').then(module => 
 function GuestOpening({ allowMotion }: { allowMotion: boolean }) {
   const theme = useActiveTheme();
   const [view, setView] = useState<number | null>(null);
+  const router = useRouter();
+  useEffect(() => {
+    if (!allowMotion || view !== null) return;
+    return whenQuiet(() => { router.prefetch('/memories?scope=public'); }, 1700);
+  }, [allowMotion, view, router]);
   const scene = themes[theme];
   const gesture = useCoverGesture(() => setView(themeNames.indexOf(theme)));
 

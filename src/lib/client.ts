@@ -1,3 +1,4 @@
+import { foregroundTransfer } from "./idle-transfer";
 import type { MediaAsset } from "@/modules/memories/types";
 export class ApiError extends Error {
   constructor(
@@ -12,7 +13,9 @@ export async function api<T>(
   url: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(url, {
+  const finish = foregroundTransfer();
+  try {
+    const response = await fetch(url, {
     ...options,
     credentials: "same-origin",
     cache: "no-store",
@@ -29,6 +32,7 @@ export async function api<T>(
       data?.siteOrigin,
     );
   return data as T;
+  } finally { finish(); }
 }
 export function upload(
   file: File,
@@ -50,7 +54,8 @@ export function upload(
       if (event.lengthComputable)
         onProgress(Math.round((event.loaded / event.total) * 100));
     };
-    xhr.onloadend = () => signal.removeEventListener("abort", abort);
+    const finish = foregroundTransfer();
+    xhr.onloadend = () => { finish(); signal.removeEventListener("abort", abort); };
     xhr.onload = () => {
       let data;
       try {
@@ -64,7 +69,7 @@ export function upload(
     };
     xhr.onerror = () => reject(new Error("网络中断，文件仍在，可以重试"));
     xhr.onabort = () => reject(new DOMException("上传已取消", "AbortError"));
-    xhr.send(file);
+    try { xhr.send(file); } catch (error) { finish(); reject(error); }
   });
 }
 export function bytes(size: number) {
