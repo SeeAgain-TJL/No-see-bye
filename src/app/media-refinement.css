@@ -27,7 +27,8 @@
 .immersive-stage > .immersive-image, .immersive-stage > .immersive-preview { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; }
 .immersive-stage > .immersive-preview { z-index: 0; pointer-events: none; }
 .immersive-stage > .immersive-image { z-index: 1; }
-.immersive-image[data-state='ready'] > img { transition: none; }
+@media (prefers-reduced-motion: no-preference) { .immersive-image[data-state='ready'] > img { animation: reveal-decoded-photo .18s ease-out; } }
+@keyframes reveal-decoded-photo { from { opacity: 0; } to { opacity: 1; } }
 .immersive-preview img { width: 100%; height: 100%; object-fit: contain; transform-origin: center; user-select: none; }
 .immersive-image .image-placeholder, .immersive-image .image-unavailable, .immersive-preview .image-placeholder, .immersive-preview .image-unavailable { display: none; }
 .immersive-status, .immersive-loader { z-index: 2; }

@@ -117,3 +117,6 @@
  :root[data-theme] .studio-home .keepsake-entry .recent-entry-info { min-height: 104px; }
  .studio-home .keepsake-entry .recent-entry-context { font-size: 9px; }
 }
+
+.gallery-detail-layer, .gallery-detail-layer > .decoded-image { position: absolute; inset: 0; background: transparent; pointer-events: none; }
+.gallery-detail-layer :is(.image-placeholder,.image-unavailable) { display: none; }

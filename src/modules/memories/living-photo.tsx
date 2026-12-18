@@ -33,8 +33,8 @@ export function LivingPhoto({ theme, paused = false, immersive = false }: { them
       if (!video.hasAttribute("src")) {
         const constrained = connection?.effectiveType === "3g" || (connection?.downlink ?? Infinity) <= 3.5;
         const pixels = Math.min(video.clientWidth, video.clientHeight * 16 / 9) * devicePixelRatio;
-        const autoplay = matchMedia("(max-width: 640px)").matches ? "-mobile-v1" : "-cover-v1";
-        const suffix = !immersive ? autoplay : constrained ? "-cover-v1" : pixels > 1920 ? "-uhd" : "";
+        const autoplay = matchMedia("(max-width: 640px)").matches ? "-motion-720-v2" : "-motion-1080-v2";
+        const suffix = (!immersive || constrained) ? autoplay : pixels > 1920 ? "-uhd" : "";
         video.src = `/visuals/films/${theme}${suffix}.mp4`;
         generation++;
       }
@@ -42,7 +42,15 @@ export function LivingPhoto({ theme, paused = false, immersive = false }: { them
       video.muted = true;
       void video.play().catch(() => { if (generation === request && video.paused) hide(); });
     }
-    const reveal = () => { if (allowed()) video.dataset.live = theme; };
+    let frame: number | undefined;
+    const reveal = () => {
+      const request = generation;
+      const show = () => { if (request === generation && allowed() && !video.paused && video.readyState >= 2) video.dataset.live = theme; };
+      if (video.requestVideoFrameCallback) {
+        if (frame !== undefined) video.cancelVideoFrameCallback(frame);
+        frame = video.requestVideoFrameCallback(show);
+      } else show();
+    };
     const intersection = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
     intersection.observe(video);
     video.addEventListener("playing", reveal);
@@ -52,6 +60,7 @@ export function LivingPhoto({ theme, paused = false, immersive = false }: { them
     document.addEventListener("visibilitychange", sync);
     return () => {
       generation++;
+      if (frame !== undefined) video.cancelVideoFrameCallback(frame);
       intersection.disconnect();
       video.removeEventListener("playing", reveal);
       video.removeEventListener("error", hide);

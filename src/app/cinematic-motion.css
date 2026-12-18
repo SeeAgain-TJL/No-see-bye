@@ -271,11 +271,17 @@
 .cinematic-camera-track, .cinematic-opening-art, .cinematic-opening-optics { position: absolute; pointer-events: none; }
 .cinematic-camera-track { inset: 0; z-index: 0; }
 .living-photo-render { object-fit: cover; object-position: var(--opening-position) var(--opening-vertical, 50%); position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
-.living-photo-render[data-live] { opacity: 1; }
+.cover-poster, .cover-poster img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.cover-poster { background-size: cover; background-position: var(--opening-position) var(--opening-vertical,50%); }
+.cover-poster img { object-fit: cover; object-position: var(--opening-position) var(--opening-vertical,50%); opacity: 0; transition: opacity .2s ease; }
+.journal-cover-film .cover-poster { background-position: center 49%; }
+.cover-poster img[data-decoded], .living-photo-render[data-live] { opacity: 1; }
+.living-photo-render[data-live] { transition: opacity .2s ease; }
+@media (prefers-reduced-motion: reduce) { .cover-poster img { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .living-photo-render { display: none; } }
 .cinematic-opening-art {
   inset: 0;
-  background: var(--opening-image) var(--opening-position) var(--opening-vertical, 50%) / cover no-repeat;
+  background: var(--cinema-matte);
   transform: none;
   transform-origin: var(--opening-position) 50%;
   transition: transform .83s var(--cinema-ease);
