@@ -69,7 +69,7 @@ try {
       assert(Math.abs(printRatio - ratios[0][0] / ratios[0][1]) < .02, 'the preview should retain its original proportions');
       auth.resolve();
       if (width===1920) await page.waitForFunction(()=>document.querySelector('.living-photo-render')?.getAttribute('src')?.endsWith('.mp4'));
-      else assert.equal(await page.locator('.living-photo-render').getAttribute('src'),null);
+      else assert.equal(await page.locator('.living-photo-render[src]').count(),0);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
       if (output && [1920,390].includes(width)) {
         await page.locator('.projection-contact-heading').evaluate(el=>el.scrollIntoView({behavior:'instant'}));
@@ -94,7 +94,7 @@ try {
         await page.waitForFunction(()=>{const v=document.querySelector('.immersive-film video');return v?.dataset.live==='grassland' && v.currentTime>.2 && v.videoWidth>0;});
         await page.keyboard.press('Escape');
       } else {
-        assert.equal(await cover.locator('video').getAttribute('src'),null);
+        assert.equal(await cover.locator('video[src]').count(),0);
         await cover.locator('.immersive-stage').click();
       }
       await cover.waitFor({state:'hidden'});

@@ -58,13 +58,14 @@ try {
         for(const ctl of await header.locator('h1,.journal-masthead-actions > *, .journal-scope-switch').all()) {
           const b=await ctl.boundingBox(); assert(b.x>=frame.x && b.y>=frame.y && b.x+b.width<=frame.x+frame.width+1 && b.y+b.height<=frame.y+frame.height+1);
         }
-        const video=header.locator('video'); assert.equal(await video.getAttribute('src'),null,'reduced motion should not fetch film');
+        const video=header.locator('.living-photo-render'); assert.equal(await header.locator('.living-photo-render[src]').count(),0,'reduced motion should not fetch motion');
         if (width===1280 || width===390) {
           await page.emulateMedia({reducedMotion:'no-preference'});
-          await page.waitForFunction(()=>{const v=document.querySelector('.journal-cover-film video');return v?.dataset.live && v.currentTime>.15;});
+          await page.waitForFunction(()=>{return !!document.querySelector('.journal-cover-film .living-photo-render[data-live]');});
           const moving=await video.boundingBox(); assert(Math.abs(moving.x-frame.x)<1 && Math.abs(moving.width-frame.width)<1);
           assert.equal(await video.evaluate(v=>getComputedStyle(v).objectFit),'cover');
-          const t=await video.evaluate(v=>v.currentTime); await page.waitForFunction(t=>document.querySelector('.journal-cover-film video').currentTime>t+.25,t);
+          if(width===390) assert.equal(await header.locator('video').count(),0,'no mobile player surface');
+          else { const t=await video.evaluate(v=>v.currentTime); await page.waitForFunction(t=>document.querySelector('.journal-cover-film video').currentTime>t+.25,t); }
           await page.emulateMedia({reducedMotion:'reduce'});
         }
         await header.locator('.journal-cover-photo').click({position:{x:12,y:12}});

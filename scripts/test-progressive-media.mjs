@@ -28,7 +28,7 @@ try {
   const ctx = await browser.newContext({baseURL:`http://127.0.0.1:${server.address().port}`,viewport:{width,height:850},deviceScaleFactor:mobile?2:1,isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
   const page = await ctx.newPage(); page.setDefaultTimeout(15000);
   const cdp=await ctx.newCDPSession(page);await cdp.send('Network.enable');await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:70,downloadThroughput:375000,uploadThroughput:375000});
-  const media=[];page.on('request',r=>{if(r.url().endsWith('.mp4'))media.push(new URL(r.url()).pathname)});
+  const media=[];page.on('request',r=>{if(/(?:\.mp4|-loop-v1\.(?:avif|webp))$/.test(r.url()))media.push(new URL(r.url()).pathname)});
   const poster=split(`/visuals/films/grassland-${mobile?'mobile':'cover'}-v1.webp`);
   await page.goto('/memories?scope=public',{waitUntil:'domcontentloaded'});
   const picture=page.locator('.cover-poster'); await picture.waitFor(); await poster.started.promise;
@@ -40,10 +40,10 @@ try {
   full.resolve(!mobile);await dialog.locator('.immersive-image[data-state='+(mobile?'error':'ready')+']').waitFor({state:'attached'});
   assert.equal(await dialog.locator('.immersive-preview img').evaluate(e=>getComputedStyle(e).visibility),'visible');
   await page.keyboard.press('Escape'); await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.waitForFunction(()=>document.querySelector('.journal-cover-film video')?.dataset.live);
-  const v=page.locator('.journal-cover-film video');assert.equal(await v.evaluate(e=>e.videoWidth),mobile?1280:1920);
-  assert.deepEqual([...new Set(media)],[`/visuals/films/grassland-motion-${mobile?'720':'1080'}-v2.mp4`]);
-  console.log(`PASS ${width}px: complete inline frame during split transfer, viewer preview retained on ${mobile?'failure':'HD reveal'}, actual video ${await v.evaluate(e=>e.videoWidth+'x'+e.videoHeight)}`);
+  await page.waitForFunction(()=>document.querySelector('.journal-cover-film .living-photo-render')?.dataset.live);
+  const v=page.locator('.journal-cover-film .living-photo-render');assert.equal(await v.evaluate(e=>e.videoWidth ?? e.naturalWidth),mobile?960:1920);
+  assert.deepEqual([...new Set(media)],[mobile?'/visuals/films/grassland-loop-v1.avif':'/visuals/films/grassland-motion-1080-v2.mp4']);
+  console.log(`PASS ${width}px: complete inline frame during split transfer, viewer preview retained on ${mobile?'failure':'HD reveal'}, actual motion ${await v.evaluate(e=>(e.videoWidth ?? e.naturalWidth)+'x'+(e.videoHeight ?? e.naturalHeight))}`);
   await ctx.close(); releases.clear();
  }
 } catch(error) {console.error(error);process.exitCode=1;} finally {for(const g of releases.values())g.resolve(false);await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r)); await app.close();}

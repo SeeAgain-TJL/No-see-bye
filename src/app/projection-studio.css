@@ -292,7 +292,7 @@
 }
 @media (max-width: 760px) {
   .projection-home .cinematic-opening { align-items: end; min-height: clamp(429px, 119vw, 548px); padding: 25px 20px 35px; border-radius: 13px; }
-  .projection-home .cinematic-opening::before { background: linear-gradient(0deg, #071015dd, #0710159c 32%, #07101518 62%, transparent 76%); }
+  .projection-home .cinematic-opening::before { background: linear-gradient(0deg, #071015bd, #07101583 30%, #0710150f 61%, transparent 75%); }
   .projection-home .cinematic-opening h1 { margin-block: 13px 23px; font-size: clamp(27px, 8.35vw, 58px); }
   .projection-home .cinematic-opening-brand { font-size: 11px; }
   .projection-home .home-welcome { gap: 13px; padding: 18px 15px; }
@@ -313,4 +313,10 @@
 @media (max-width: 360px) {
   .projection-home .home-welcome { gap: 8px; padding-inline: 13px; }
   .projection-home .home-welcome h1 { font-size: 24px; }
+}
+
+@media (max-width: 640px), (hover: none) and (pointer: coarse) {
+  .projection-home .cinematic-opening { box-shadow: none; }
+  .projection-home .cinematic-camera-track { animation: none; }
+  .opening-photo-surface { -webkit-tap-highlight-color: transparent; }
 }
