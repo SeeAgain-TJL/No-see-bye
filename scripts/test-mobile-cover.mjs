@@ -19,6 +19,16 @@ try {
       await page.route('**/api/memories?*', route => route.fulfill({json: {items: [], nextCursor: null}}));
       const requests = []; page.on('request', req => { if(/(?:\.mp4|-loop-v1\.(?:avif|webp))$/.test(req.url())) requests.push(req.url()); });
       await page.goto(`http://127.0.0.1:${server.address().port}/`);
+      const hero = page.locator('.cinematic-opening');
+      const assertCompact = async () => {
+        assert((await hero.boundingBox()).height <= 265, 'cover leaves room for photos');
+        assert.equal(await hero.locator('.cinematic-opening-brand').isVisible(), false);
+        assert.equal(await hero.locator('.cinematic-opening-actions').isVisible(), false);
+        assert(await hero.getByRole('heading').isVisible());
+        const collection = await page.locator('.projection-contact-heading').boundingBox();
+        assert(collection.y + collection.height <= page.viewportSize().height, 'collection heading visible without scrolling');
+      };
+      await assertCompact();
       const art = page.locator('.cinematic-opening-art');
       await art.locator('img[data-decoded]').waitFor();
       assert.equal(await art.locator('video').count(), 0);
@@ -44,7 +54,7 @@ try {
       await dialog.locator('.immersive-stage').tap(); await dialog.waitFor({state:'hidden'});
       await motion.waitFor();
       await page.setViewportSize({width:844,height:390});
-      await motion.waitFor(); assert.equal(await art.locator('video').count(),0);
+      await motion.waitFor(); await page.evaluate(() => scrollTo({top:0,behavior:'instant'})); await assertCompact(); assert.equal(await art.locator('video').count(),0);
       await page.emulateMedia({reducedMotion:'reduce'});
       await motion.waitFor({state:'detached'});
       await art.locator('img[data-decoded]').waitFor();
